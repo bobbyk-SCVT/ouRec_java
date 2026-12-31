@@ -701,7 +701,6 @@ fun AppNavigation(appState: RecipeBookAppState) {
                             railExpanded = false
                         }
                         "snd_tap_icon",
-                        "ms_intro" -> appState.selectDemoRecipesForTour()
                         "spk_tap_icon" -> {
                             appState.showDevicesSheet = false
                             railExpanded = true
@@ -737,7 +736,13 @@ fun AppNavigation(appState: RecipeBookAppState) {
                             appState.showDevicesSheet = true
                         }
                         "snd_done",
-                        "spk_done",
+                        "spk_done" -> {
+                            railExpanded = false
+                            appState.showDevicesSheet = false
+                            appState.showMealPlannerSheet = false
+                            appState.closeSearchForTour()
+                            appState.clearSelectionForTour()
+                        }
                         "ai_set_key_link" -> {
                             railExpanded = false
                             appState.showDevicesSheet = false

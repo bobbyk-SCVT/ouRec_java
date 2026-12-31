@@ -164,13 +164,13 @@ fun GuidedTourOverlay(
             return@LaunchedEffect
         }
         typedBody = ""
-        delay(40L)
+        delay(20L)
         step.body.forEach { ch ->
             typedBody += ch
             val beat = when (ch) {
-                '.', '!', '?' -> 35L
-                ',', '—', ':' -> 20L
-                else -> 4L
+                '.', '!', '?' -> 18L
+                ',', '—', ':' -> 10L
+                else -> 2L
             }
             delay(beat)
         }
@@ -233,7 +233,12 @@ fun GuidedTourOverlay(
 
         // 2. Interactive gesture gate positioned strictly inside the spotlight cutout
         // On shelf_peek, allow real swipe/long-press gestures on the spotlighted row without opening modals
-        val allowLiveShelfSwipe = step.id == "shelf_peek" || step.targetId == TourTargetId.SEARCH_INPUT_FIELD
+        val allowLiveShelfSwipe = step.id == "shelf_peek" ||
+            step.id == "snd_voice_picker" ||
+            step.targetId == TourTargetId.SEARCH_INPUT_FIELD ||
+            step.targetId == TourTargetId.DEVICES_VOICE_PICKER ||
+            step.targetId == TourTargetId.DEVICES_SPOKEN_ALERTS ||
+            step.targetId == TourTargetId.DEVICES_HANDS_FREE
         if (targetRect != null && isActionStep && !targetSatisfied && !allowLiveShelfSwipe) {
             Box(
                 modifier = Modifier
@@ -326,8 +331,8 @@ fun GuidedTourOverlay(
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
-                    fadeIn(tween(200, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(tween(160, easing = FastOutSlowInEasing))
+                    fadeIn(tween(650, easing = FastOutSlowInEasing)) togetherWith
+                        fadeOut(tween(480, easing = FastOutSlowInEasing))
                 },
                 label = "tour_card_transition"
             ) { currentStep ->
