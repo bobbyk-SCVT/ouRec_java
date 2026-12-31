@@ -137,6 +137,10 @@ class RecipeBookAppState(
     var tourClearSelectionTrigger by mutableStateOf(0)
     fun selectDemoRecipesForTour() { tourSelectDemoRecipesTrigger++ }
     fun clearSelectionForTour() { tourClearSelectionTrigger++ }
+    var tourOpenExportTrigger by mutableStateOf(0)
+    var tourCloseExportTrigger by mutableStateOf(0)
+    fun openExportForTour() { tourOpenExportTrigger++ }
+    fun closeExportForTour() { tourCloseExportTrigger++ }
     fun openAddHub() {
         openAddHubTrigger++
     }

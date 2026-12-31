@@ -312,6 +312,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
         appState.dismissNewShelfForTour()
         appState.closeSearchForTour()
         appState.clearSelectionForTour()
+        appState.closeExportForTour()
         devicesInitialTab = 0
         devicesExpandDiagnostics = false
     }
@@ -487,6 +488,8 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 tourCloseSearchTrigger = appState.tourCloseSearchTrigger,
                                 tourSelectDemoRecipesTrigger = appState.tourSelectDemoRecipesTrigger,
                                 tourClearSelectionTrigger = appState.tourClearSelectionTrigger,
+                                tourOpenExportTrigger = appState.tourOpenExportTrigger,
+                                tourCloseExportTrigger = appState.tourCloseExportTrigger,
                                 tourDemoShelfTitle = appState.tourDemoShelfTitle,
                                 tourDemoShelfInclude = appState.tourDemoShelfInclude,
                                 onOpenDevices = { closeAllRailOverlays(); appState.showDevicesSheet = true },
@@ -687,6 +690,45 @@ fun AppNavigation(appState: RecipeBookAppState) {
 
             if (appState.isSandboxTourActive) {
                 val manifest = TourRegistry.findById(activeTourManifestId) ?: TourRegistry.createCustomShelfTour
+                // Tie global Hands-Free voice commands into the active tour, ignoring self-echo while TTS is speaking
+                LaunchedEffect(manifest.id, activeTourStepIndex) {
+                    appState.deviceHub.voiceCommands.collect { cmd ->
+                        if (deviceState.isSpeaking) return@collect
+                        val currentIdx = activeTourStepIndex.coerceIn(0, manifest.steps.lastIndex)
+                        val currentStep = manifest.steps[currentIdx]
+                        when (cmd) {
+                            com.local.recipebook.domain.devices.KitchenVoiceCommand.NEXT_STEP -> {
+                                if (currentIdx < manifest.steps.lastIndex) {
+                                    activeTourStepIndex = currentIdx + 1
+                                } else {
+                                    appState.deviceHub.stopSpeaking()
+                                    appState.dismissNewShelfForTour()
+                                    localStore.markTourCompleted(manifest.id, manifest.version)
+                                    activeTourStepIndex = 0
+                                    appState.exitTourSandbox()
+                                    if (returnToToursOnTourEnd) {
+                                        returnToToursOnTourEnd = false
+                                        brandSettingsStartOnTours = true
+                                        appState.showBrandSettingsSheet = true
+                                    }
+                                }
+                            }
+                            com.local.recipebook.domain.devices.KitchenVoiceCommand.PREV_STEP -> {
+                                if (currentIdx > 0) {
+                                    activeTourStepIndex = currentIdx - 1
+                                }
+                            }
+                            com.local.recipebook.domain.devices.KitchenVoiceCommand.READ_STEP -> {
+                                appState.deviceHub.stopSpeaking()
+                                appState.deviceHub.broadcastMessage("${currentStep.title}. ${currentStep.body}", forceVoice = false)
+                            }
+                            com.local.recipebook.domain.devices.KitchenVoiceCommand.STOP_SPEECH -> {
+                                appState.deviceHub.stopSpeaking()
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
                 GuidedTourOverlay(
                     manifest = manifest,
                     stepIndex = activeTourStepIndex.coerceIn(0, manifest.steps.lastIndex),
