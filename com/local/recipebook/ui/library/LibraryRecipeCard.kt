@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.StickyNote2
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -426,7 +427,7 @@ fun LibraryRecipeCard(
                             )
                             if (recipe.notes.isNotEmpty() && !isPreviewExpanded) {
                                 Icon(
-                                    imageVector = Icons.Rounded.StickyNote2,
+                                    imageVector = Icons.AutoMirrored.Rounded.StickyNote2,
                                     contentDescription = "${recipe.notes.size} note(s)",
                                     tint = tokens.accent.copy(alpha = 0.85f),
                                     modifier = Modifier.size(14.dp)
@@ -550,7 +551,7 @@ fun LibraryRecipeCard(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Rounded.StickyNote2,
+                                        imageVector = Icons.AutoMirrored.Rounded.StickyNote2,
                                         contentDescription = "Recipe note",
                                         tint = tokens.accent,
                                         modifier = Modifier.size(13.dp)

@@ -36,8 +36,8 @@ import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.SpatialAudioOff
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -257,7 +257,7 @@ fun VoicePosterShelf(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.VolumeOff,
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeOff,
                             contentDescription = "Stop voice preview",
                             tint = tokens.accent,
                             modifier = Modifier.size(16.dp)
@@ -480,7 +480,7 @@ fun VoicePosterCard(
                         maxLines = 1
                     )
                     Icon(
-                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.Rounded.VolumeUp,
+                        imageVector = if (isSpeaking) Icons.Rounded.Stop else Icons.AutoMirrored.Rounded.VolumeUp,
                         contentDescription = if (isSpeaking) "Stop speaking" else "Hear voice",
                         tint = if (isSpeaking || isSelected) tokens.accent else tokens.textSecondary.copy(alpha = 0.70f),
                         modifier = Modifier.size(14.dp)
