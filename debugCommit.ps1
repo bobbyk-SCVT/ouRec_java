@@ -6,6 +6,7 @@ if ([string]::IsNullOrWhiteSpace($msg)) {
 
 git add .
 git commit -m $msg
-git push all main
+git push dreamhost main
+git subtree push --prefix=app/src/main/java java-public main
 
-Write-Host "Done! Committed and pushed to DreamHost + GitHub." -ForegroundColor Green
+Write-Host "Done! Pushed full private repo to DreamHost + Java mirror to GitHub." -ForegroundColor Green

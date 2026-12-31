@@ -63,7 +63,10 @@ fun Modifier.tourTarget(id: TourTargetId): Modifier {
     val requester = remember(id) { BringIntoViewRequester() }
     DisposableEffect(registry, id, requester) {
         registry.registerRequester(id, requester)
-        onDispose { registry.unregisterRequester(id) }
+        onDispose {
+            registry.unregisterRequester(id)
+            registry.clear(id)
+        }
     }
     return this
         .bringIntoViewRequester(requester)

@@ -55,6 +55,7 @@ import com.local.recipebook.domain.devices.KitchenDeviceHub
 import com.local.recipebook.domain.devices.TimerAlertStyle
 import com.local.recipebook.domain.devices.VoicePairingTarget
 import java.util.Locale
+import androidx.compose.material.icons.rounded.ArrowDropDown
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -340,9 +341,61 @@ fun KitchenDevicesSheet(
                                     }
                                 }
                                 Spacer(Modifier.height(6.dp))
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    items(state.availableVoices, key = { it.name }) { voice ->
-                                        FilterChip(selected = state.selectedVoiceName == voice.name, onClick = { deviceHub.selectAndroidVoice(voice.name) }, label = { Text(voice.displayName, fontSize = 11.sp, maxLines = 1) })
+                                var voiceMenuExpanded by remember { mutableStateOf(false) }
+                                val selectedVoiceLabel = state.availableVoices
+                                    .firstOrNull { it.name == state.selectedVoiceName }
+                                    ?.displayName
+                                    ?: state.availableVoices.firstOrNull()?.displayName
+                                    ?: "System Default"
+                                Box(modifier = Modifier.fillMaxWidth()) {
+                                    OutlinedButton(
+                                        onClick = { voiceMenuExpanded = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, tokens.accent.copy(alpha = 0.45f)),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = selectedVoiceLabel,
+                                                color = tokens.textPrimary,
+                                                fontSize = 12.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Rounded.ArrowDropDown,
+                                                contentDescription = "Choose voice",
+                                                tint = tokens.accent
+                                            )
+                                        }
+                                    }
+                                    DropdownMenu(
+                                        expanded = voiceMenuExpanded,
+                                        onDismissRequest = { voiceMenuExpanded = false },
+                                        modifier = Modifier.heightIn(max = 280.dp)
+                                    ) {
+                                        state.availableVoices.forEach { voice ->
+                                            DropdownMenuItem(
+                                                text = {
+                                                    Text(
+                                                        text = voice.displayName,
+                                                        fontSize = 12.sp,
+                                                        fontWeight = if (state.selectedVoiceName == voice.name) FontWeight.Bold else FontWeight.Normal,
+                                                        color = if (state.selectedVoiceName == voice.name) tokens.accent else tokens.textPrimary
+                                                    )
+                                                },
+                                                onClick = {
+                                                    deviceHub.selectAndroidVoice(voice.name)
+                                                    voiceMenuExpanded = false
+                                                }
+                                            )
+                                        }
                                     }
                                 }
                                 if (state.cloudTtsEnabled && state.cloudTtsEndpoint.isNotBlank()) {
@@ -353,11 +406,11 @@ fun KitchenDevicesSheet(
                         }
                     }
                     item {
-                        WispyItemSurface {
+                        WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
-                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS))
+                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 }
                                 Switch(checked = state.voiceBroadcastEnabled, onCheckedChange = { deviceHub.setVoiceBroadcastEnabled(it) })
                             }
@@ -379,12 +432,12 @@ fun KitchenDevicesSheet(
 
                 2 -> LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
                     item {
-                        WispyItemSurface(accentHighlight = state.isListeningForCommands, elevated = state.handsFreeEnabled) {
+                        WispyItemSurface(accentHighlight = state.isListeningForCommands, elevated = state.handsFreeEnabled, modifier = Modifier.tourTarget(TourTargetId.DEVICES_HANDS_FREE)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Rounded.Mic, null, tint = if (state.isListeningForCommands) tokens.accent else tokens.textSecondary, modifier = Modifier.size(20.dp))
                                     Column {
-                                        Text("Hands-Free Mode", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.tourTarget(TourTargetId.DEVICES_HANDS_FREE))
+                                        Text("Hands-Free Mode", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                         Text(if (state.isListeningForCommands) "Listening..." else state.lastCommandResult, color = if (state.isListeningForCommands) tokens.accent else tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
