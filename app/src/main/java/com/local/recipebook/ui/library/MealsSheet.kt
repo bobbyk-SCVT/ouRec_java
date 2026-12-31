@@ -1,0 +1,557 @@
+package com.local.recipebook.ui.library
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.data.schema.Meal
+import com.local.recipebook.data.schema.MealCourseRole
+import com.local.recipebook.data.schema.MealSlot
+import com.local.recipebook.data.schema.Recipe
+import com.local.recipebook.domain.export.RecipeExporter
+import com.local.recipebook.domain.nutrition.MealNutritionAggregator
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MealsSheet(
+    meals: List<Meal>,
+    recipes: List<Recipe>,
+    brand: BrandSkin = BrandSkin(),
+    nutritionEnabled: Boolean,
+    onSaveMeal: (Meal) -> Unit,
+    onDeleteMeal: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onSelectRecipe: (Recipe) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalThemeTokens.current
+    val context = LocalContext.current
+    val recipesById = remember(recipes) { recipes.associateBy { it.id } }
+
+    var editingMeal by remember { mutableStateOf<Meal?>(null) }
+    var isCreatingNew by remember { mutableStateOf(false) }
+    var shareErrorMsg by remember { mutableStateOf<String?>(null) }
+
+    if (editingMeal != null || isCreatingNew) {
+        MealEditorDialog(
+            initialMeal = editingMeal,
+            recipes = recipes,
+            nutritionEnabled = nutritionEnabled,
+            onSave = { saved ->
+                onSaveMeal(saved)
+                editingMeal = null
+                isCreatingNew = false
+            },
+            onDelete = editingMeal?.let { target ->
+                {
+                    onDeleteMeal(target.id)
+                    editingMeal = null
+                    isCreatingNew = false
+                }
+            },
+            onDismiss = {
+                editingMeal = null
+                isCreatingNew = false
+            }
+        )
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = tokens.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "@Meals (${meals.size})",
+                        color = tokens.textPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Multi-course meal bundles made from your recipes.",
+                        color = tokens.textSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+                Button(
+                    onClick = {
+                        editingMeal = null
+                        isCreatingNew = true
+                    },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "New @Meal",
+                        tint = tokens.background,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("New", color = tokens.background, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                }
+            }
+
+            if (shareErrorMsg != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = shareErrorMsg!!,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            fontSize = 12.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { shareErrorMsg = null }) {
+                            Text("Dismiss", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+
+            if (meals.isEmpty()) {
+                Surface(
+                    color = tokens.surfaceElevated,
+                    shape = RoundedCornerShape(14.dp),
+                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "No @Meals yet",
+                            color = tokens.textPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Text(
+                            text = "Bundle a main recipe with sides, sauces, drinks, or desserts so you can drop the whole dinner onto any day at once.",
+                            color = tokens.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 460.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 28.dp)
+                ) {
+                    items(meals, key = { it.id }) { meal ->
+                        val totals = remember(meal, recipesById) {
+                            MealNutritionAggregator.aggregateMeal(meal, recipesById)
+                        }
+                        Surface(
+                            color = tokens.surfaceElevated,
+                            shape = RoundedCornerShape(14.dp),
+                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "@${meal.name}",
+                                            color = tokens.accent,
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (meal.subtitle.isNotBlank()) {
+                                            Text(
+                                                text = meal.subtitle,
+                                                color = tokens.textSecondary,
+                                                fontSize = 12.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = {
+                                                RecipeExporter.createMealBundleUri(
+                                                    context = context,
+                                                    meal = meal,
+                                                    allRecipes = recipes,
+                                                    brand = brand
+                                                ).onSuccess { (uri, fileName) ->
+                                                    RecipeExporter.launchFileShare(
+                                                        context = context,
+                                                        uri = uri,
+                                                        mimeType = "application/octet-stream",
+                                                        chooserTitle = "Share @${meal.name} ($fileName)",
+                                                        extraText = "Shared @${meal.name} meal bundle from ${brand.fullDisplayName}"
+                                                    )
+                                                }.onFailure { err ->
+                                                    shareErrorMsg = err.message ?: "Could not export @${meal.name}."
+                                                }
+                                            },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.IosShare,
+                                                contentDescription = "Share @Meal bundle",
+                                                tint = tokens.accent,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = { onToggleFavorite(meal.id) },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (meal.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                                contentDescription = "Favorite @Meal",
+                                                tint = if (meal.isFavorite) tokens.accent else tokens.textSecondary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                editingMeal = meal
+                                                isCreatingNew = false
+                                            },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Edit,
+                                                contentDescription = "Edit @Meal",
+                                                tint = tokens.textSecondary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (nutritionEnabled && totals.calories > 0) {
+                                    Surface(
+                                        color = tokens.surface,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+                                    ) {
+                                        Text(
+                                            text = "Combined: ${totals.calories} kcal • ${totals.proteinGrams}g P • ${totals.carbsGrams}g C • ${totals.fatGrams}g F",
+                                            color = tokens.timerActive,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
+
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    meal.slots.forEach { slot ->
+                                        val rec = recipesById[slot.recipeId]
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable(enabled = rec != null) {
+                                                    if (rec != null) {
+                                                        onDismiss()
+                                                        onSelectRecipe(rec)
+                                                    }
+                                                }
+                                                .padding(vertical = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "${slot.role.label}: ${rec?.title ?: "Removed recipe"}",
+                                                color = if (rec != null) tokens.textPrimary else tokens.textSecondary,
+                                                fontSize = 13.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            if (slot.servingsOverride != null) {
+                                                Text(
+                                                    text = "${slot.servingsOverride} srv",
+                                                    color = tokens.textSecondary,
+                                                    fontSize = 11.sp
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MealEditorDialog(
+    initialMeal: Meal?,
+    recipes: List<Recipe>,
+    nutritionEnabled: Boolean,
+    onSave: (Meal) -> Unit,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit
+) {
+    val tokens = LocalThemeTokens.current
+    val recipesById = remember(recipes) { recipes.associateBy { it.id } }
+
+    var name by remember(initialMeal) { mutableStateOf(initialMeal?.name ?: "") }
+    var subtitle by remember(initialMeal) { mutableStateOf(initialMeal?.subtitle ?: "") }
+    var slots by remember(initialMeal) { mutableStateOf(initialMeal?.slots ?: emptyList()) }
+    var pickerRole by remember { mutableStateOf(MealCourseRole.MAIN) }
+    var showRecipePicker by remember { mutableStateOf(false) }
+
+    val previewTotals = remember(slots, recipesById) {
+        MealNutritionAggregator.aggregateMeal(
+            Meal(id = "preview", name = name, slots = slots),
+            recipesById
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = tokens.surface,
+        title = {
+            Text(
+                text = if (initialMeal == null) "New @Meal Bundle" else "Edit @${initialMeal.name}",
+                color = tokens.textPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("@Meal Name (e.g. Friday Taco Night)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = subtitle,
+                    onValueChange = { subtitle = it },
+                    label = { Text("Occasion / Menu Note (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (nutritionEnabled && previewTotals.calories > 0) {
+                    Text(
+                        text = "Combined: ${previewTotals.calories} kcal • ${previewTotals.proteinGrams}g P • ${previewTotals.carbsGrams}g C • ${previewTotals.fatGrams}g F",
+                        color = tokens.timerActive,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Text(
+                    text = "COURSES IN THIS @MEAL (${slots.size})",
+                    color = tokens.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (slots.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        slots.forEachIndexed { idx, slot ->
+                            val rec = recipesById[slot.recipeId]
+                            Surface(
+                                color = tokens.surfaceElevated,
+                                shape = RoundedCornerShape(8.dp),
+                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${slot.role.label}: ${rec?.title ?: "Removed recipe"}",
+                                        color = tokens.textPrimary,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { slots = slots.filterIndexed { i, _ -> i != idx } },
+                                        modifier = Modifier.size(22.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = "Remove course",
+                                            tint = tokens.textSecondary,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(MealCourseRole.entries) { role ->
+                        FilterChip(
+                            selected = pickerRole == role,
+                            onClick = { pickerRole = role },
+                            label = { Text(role.label, fontSize = 11.sp) }
+                        )
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = { showRecipePicker = true },
+                    enabled = recipes.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add ${pickerRole.label} Recipe", color = tokens.accent, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = name.trim().isNotEmpty() && slots.isNotEmpty(),
+                onClick = {
+                    val saved = Meal(
+                        id = initialMeal?.id ?: "meal_${System.currentTimeMillis()}",
+                        name = name.trim().removePrefix("@").trim(),
+                        subtitle = subtitle.trim(),
+                        tags = initialMeal?.tags ?: emptyList(),
+                        slots = slots,
+                        notes = initialMeal?.notes ?: "",
+                        isFavorite = initialMeal?.isFavorite ?: false
+                    )
+                    onSave(saved)
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
+            ) {
+                Text("Save @Meal", color = tokens.background, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = tokens.textSecondary)
+                }
+            }
+        }
+    )
+
+    if (showRecipePicker) {
+        var search by remember { mutableStateOf("") }
+        val filtered = remember(recipes, search) {
+            val q = search.trim().lowercase()
+            if (q.isEmpty()) recipes else recipes.filter {
+                it.title.lowercase().contains(q) ||
+                        it.effectiveCategories.any { cat -> cat.lowercase().contains(q) }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showRecipePicker = false },
+            containerColor = tokens.surface,
+            title = { Text("Pick ${pickerRole.label} Recipe", color = tokens.textPrimary, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = { Text("Search recipes...", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 260.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(filtered, key = { it.id }) { rec ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        slots = slots + MealSlot(recipeId = rec.id, role = pickerRole)
+                                        showRecipePicker = false
+                                    },
+                                color = tokens.surfaceElevated,
+                                shape = RoundedCornerShape(10.dp),
+                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(rec.title, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(
+                                        text = "${rec.effectiveCategories.first()} • ${rec.totalMinutes}m",
+                                        color = tokens.textSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showRecipePicker = false }) {
+                    Text("Cancel", color = tokens.textSecondary)
+                }
+            }
+        )
+    }
+}

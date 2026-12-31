@@ -1,0 +1,8 @@
+{
+  "versionCode": 31,
+  "versionName": "1.159 Shelburne Food Shelf",
+  "apkUrl": "https://ourecipes.bluemoondesignvt.com/app-release.apk",
+  "notes": "- first newRelease on linked gitMirrors and bMoon-sansCF\n- linked all gitMirrors, first linked debugcommit\n- first debug commit 261230-1925, new changelog reporting..automated with debugCommit.ps1\n- added versionHelper to studio\n- Initial commit",
+  "orgName": "Shelburne Food Shelf",
+  "orgUrl": "https://www.shelburnefoodshelf.org"
+}

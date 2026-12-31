@@ -1,0 +1,24 @@
+*.iml
+.gradle/
+local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Release/Beta APKs, bundles, and backup zips
+*.apk
+*.aab
+app/release/
+app/beta/
+*.zip
+# Large offline speech model (keep locally for builds)
+app/src/main/assets/model-en-us/
