@@ -341,12 +341,16 @@ fun GuidedTourOverlay(
         val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
         val isBottomDialogStep = step.targetId == TourTargetId.SHELF_SAVE_BUTTON ||
                 step.id == "shelf_tap_save"
-        val placeAboveTarget = isBottomDialogStep || (targetRect != null && targetRect.center.y > 780f)
-        val gapPx = with(density) { 14.dp.toPx() }
+        val isBulkBarTargetStep = step.id.startsWith("ob_bulk_") ||
+                step.id.startsWith("ms_") ||
+                (step.targetId?.name?.startsWith("BULK_BAR_") == true)
+        val placeAboveTarget = isBottomDialogStep || isBulkBarTargetStep || (targetRect != null && targetRect.center.y > 780f)
+        val gapPx = with(density) { (if (isBulkBarTargetStep) 22.dp else 14.dp).toPx() }
         val minTopPx = with(density) { 76.dp.toPx() }
+        val estCardHeightPx = with(density) { (if (isBulkBarTargetStep) 290.dp else 210.dp).toPx() }
         val cardOffsetY = if (targetRect != null) {
             if (placeAboveTarget) {
-                (targetRect.top - gapPx - with(density) { 210.dp.toPx() }).coerceAtLeast(minTopPx)
+                (targetRect.top - gapPx - estCardHeightPx).coerceAtLeast(minTopPx)
             } else {
                 (targetRect.bottom + gapPx).coerceAtLeast(minTopPx)
             }

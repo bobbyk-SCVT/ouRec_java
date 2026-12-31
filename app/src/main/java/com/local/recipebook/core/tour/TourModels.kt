@@ -130,5 +130,25 @@ object TourRegistry {
         aiApiSetupTour
     )
 
-    fun findById(id: String): TourManifest? = allManifests.firstOrNull { it.id == id }
+    /**
+     * Common mini-tour footer appended to every walkthrough so users always see
+     * exactly where the Settings gear icon lives on the side rail to revisit Guided Tours.
+     */
+    val commonClosingSteps: List<TourStep> = listOf(
+        TourStep(
+            id = "tour_footer_settings",
+            targetId = TourTargetId.RAIL_SETTINGS_ICON,
+            title = "Find Guided Tours anytime",
+            body = "Whenever you want a refresher, open the side rail and tap this Settings gear, then expand Guided Tours.",
+            gesture = TourGesture.OBSERVE
+        )
+    )
+
+    fun withCommonFooter(manifest: TourManifest): TourManifest {
+        if (manifest.steps.any { it.id == "tour_footer_settings" }) return manifest
+        return manifest.copy(steps = manifest.steps + commonClosingSteps)
+    }
+
+    fun findById(id: String): TourManifest? =
+        allManifests.firstOrNull { it.id == id }?.let(::withCommonFooter)
 }
