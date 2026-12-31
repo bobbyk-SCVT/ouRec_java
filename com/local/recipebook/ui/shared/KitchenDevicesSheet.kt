@@ -344,10 +344,11 @@ fun KitchenDevicesSheet(
                                 VoicePosterShelf(
                                     voices = state.availableVoices,
                                     selectedVoiceName = state.selectedVoiceName,
+                                    isSpeaking = state.isSpeaking,
                                     cloudTtsEnabled = state.cloudTtsEnabled,
                                     cloudTtsEndpoint = state.cloudTtsEndpoint,
-                                    onSelectVoice = { deviceHub.selectAndroidVoice(it) },
-                                    onPreviewVoice = { deviceHub.selectAndPreviewAndroidVoice(it) }
+                                    onSelectAndPreviewVoice = { deviceHub.selectAndPreviewAndroidVoice(it) },
+                                    onStopSpeaking = { deviceHub.stopSpeaking() }
                                 )
                             }
                         }
