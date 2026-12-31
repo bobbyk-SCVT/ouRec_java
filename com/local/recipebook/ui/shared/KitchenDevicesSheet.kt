@@ -316,6 +316,17 @@ fun KitchenDevicesSheet(
 
                 1 -> LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
                     item {
+                        WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS)) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
+                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                }
+                                Switch(checked = state.voiceBroadcastEnabled, onCheckedChange = { deviceHub.setVoiceBroadcastEnabled(it) })
+                            }
+                        }
+                    }
+                    item {
                         WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_TIMER_ALARM_SOUND)) {
                             Text("Timer Alarm Sound & Spoken ID", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(6.dp))
@@ -334,12 +345,7 @@ fun KitchenDevicesSheet(
                     if (state.availableVoices.isNotEmpty()) {
                         item {
                             WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_VOICE_PICKER)) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Device Voice (Local & Network)", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                                    TextButton(onClick = { deviceHub.previewCurrentVoice() }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(26.dp)) {
-                                        Text("Test Voice", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
+                                Text("Device Voice (Local & Network)", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                                 Spacer(Modifier.height(8.dp))
                                 VoicePosterShelf(
                                     voices = state.availableVoices,
@@ -350,17 +356,6 @@ fun KitchenDevicesSheet(
                                     onSelectAndPreviewVoice = { deviceHub.selectAndPreviewAndroidVoice(it) },
                                     onStopSpeaking = { deviceHub.stopSpeaking() }
                                 )
-                            }
-                        }
-                    }
-                    item {
-                        WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
-                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                }
-                                Switch(checked = state.voiceBroadcastEnabled, onCheckedChange = { deviceHub.setVoiceBroadcastEnabled(it) })
                             }
                         }
                     }

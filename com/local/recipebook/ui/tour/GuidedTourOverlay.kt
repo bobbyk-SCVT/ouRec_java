@@ -18,8 +18,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -201,14 +199,27 @@ fun GuidedTourOverlay(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        // 1. Full-screen soft scrim swallowing touches outside the spotlight
+        // 1. Full-screen soft scrim (visual only — touch blocking is handled strictly outside the spotlight)
+        val allowLiveShelfSwipe = step.id == "shelf_peek" ||
+                step.id == "snd_voice_picker" ||
+                step.targetId == TourTargetId.SEARCH_INPUT_FIELD ||
+                step.targetId == TourTargetId.DEVICES_VOICE_PICKER ||
+                step.targetId == TourTargetId.DEVICES_SPOKEN_ALERTS ||
+                step.targetId == TourTargetId.DEVICES_HANDS_FREE
+
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                .pointerInput(step.id) {
-                    detectTapGestures { /* Swallow taps outside the spotlight */ }
-                }
+                .then(
+                    if (!allowLiveShelfSwipe || paddedRect == null) {
+                        Modifier.pointerInput(step.id) {
+                            detectTapGestures { /* Swallow taps when live pass-through is disabled */ }
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             drawRect(color = Color.Black.copy(alpha = scrimAlpha))
             if (paddedRect != null && spotlightAlpha > 0.01f && paddedRect.width > 1f && paddedRect.height > 1f) {
@@ -231,14 +242,52 @@ fun GuidedTourOverlay(
             }
         }
 
+        // Swallow touches strictly outside the spotlight cutout when live pass-through is enabled
+        if (allowLiveShelfSwipe && paddedRect != null) {
+            val topH = with(density) { paddedRect.top.coerceAtLeast(0f).toDp() }
+            val botTop = paddedRect.bottom.coerceAtLeast(0f)
+            val leftW = with(density) { paddedRect.left.coerceAtLeast(0f).toDp() }
+            val spotH = with(density) { paddedRect.height.coerceAtLeast(0f).toDp() }
+            val rightStart = paddedRect.right.coerceAtLeast(0f)
+
+            // Top strip
+            if (paddedRect.top > 0f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(topH)
+                        .pointerInput(step.id) { detectTapGestures { } }
+                )
+            }
+            // Bottom strip
+            Box(
+                Modifier
+                    .offset { IntOffset(0, botTop.roundToInt()) }
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .pointerInput(step.id) { detectTapGestures { } }
+            )
+            // Left strip
+            if (paddedRect.left > 0f) {
+                Box(
+                    Modifier
+                        .offset { IntOffset(0, paddedRect.top.roundToInt()) }
+                        .width(leftW)
+                        .height(spotH)
+                        .pointerInput(step.id) { detectTapGestures { } }
+                )
+            }
+            // Right strip
+            Box(
+                Modifier
+                    .offset { IntOffset(rightStart.roundToInt(), paddedRect.top.roundToInt()) }
+                    .fillMaxWidth()
+                    .height(spotH)
+                    .pointerInput(step.id) { detectTapGestures { } }
+            )
+        }
+
         // 2. Interactive gesture gate positioned strictly inside the spotlight cutout
-        // On shelf_peek, allow real swipe/long-press gestures on the spotlighted row without opening modals
-        val allowLiveShelfSwipe = step.id == "shelf_peek" ||
-            step.id == "snd_voice_picker" ||
-            step.targetId == TourTargetId.SEARCH_INPUT_FIELD ||
-            step.targetId == TourTargetId.DEVICES_VOICE_PICKER ||
-            step.targetId == TourTargetId.DEVICES_SPOKEN_ALERTS ||
-            step.targetId == TourTargetId.DEVICES_HANDS_FREE
         if (targetRect != null && isActionStep && !targetSatisfied && !allowLiveShelfSwipe) {
             Box(
                 modifier = Modifier
@@ -291,7 +340,7 @@ fun GuidedTourOverlay(
         // 3. Soft, floaty floating card with smooth fade/drift transitions
         val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
         val isBottomDialogStep = step.targetId == TourTargetId.SHELF_SAVE_BUTTON ||
-            step.id == "shelf_tap_save"
+                step.id == "shelf_tap_save"
         val placeAboveTarget = isBottomDialogStep || (targetRect != null && targetRect.center.y > 780f)
         val gapPx = with(density) { 14.dp.toPx() }
         val minTopPx = with(density) { 76.dp.toPx() }
@@ -304,8 +353,8 @@ fun GuidedTourOverlay(
         } else null
 
         val isRailStep = step.id.startsWith("rail_") ||
-            step.targetId == TourTargetId.PULLOUT_ACTION_TAB ||
-            (step.targetId?.name?.startsWith("RAIL_") == true)
+                step.targetId == TourTargetId.PULLOUT_ACTION_TAB ||
+                (step.targetId?.name?.startsWith("RAIL_") == true)
         val cardStartPad = if (isRailStep) 16.dp else 24.dp
         val cardEndPad = if (isRailStep) 76.dp else 24.dp
 
@@ -332,7 +381,7 @@ fun GuidedTourOverlay(
                 targetState = step,
                 transitionSpec = {
                     fadeIn(tween(650, easing = FastOutSlowInEasing)) togetherWith
-                        fadeOut(tween(480, easing = FastOutSlowInEasing))
+                            fadeOut(tween(480, easing = FastOutSlowInEasing))
                 },
                 label = "tour_card_transition"
             ) { currentStep ->

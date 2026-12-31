@@ -171,7 +171,7 @@ fun VoicePosterShelf(
     }
 
     var activeTabId by remember(tabs) {
-        mutableStateOf(tabs.firstOrNull()?.id ?: "all")
+        mutableStateOf("all")
     }
     var speakingVoiceName by remember { mutableStateOf<String?>(null) }
 
