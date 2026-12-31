@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "1.159 Shelburne Food Shelf",
+  "versionCode": 32,
+  "versionName": "1.160 Shelburne Food Shelf",
   "apkUrl": "https://ourecipes.bluemoondesignvt.com/app-release.apk",
-  "notes": "- first newRelease on linked gitMirrors and bMoon-sansCF\n- linked all gitMirrors, first linked debugcommit\n- first debug commit 261230-1925, new changelog reporting..automated with debugCommit.ps1\n- added versionHelper to studio\n- Initial commit",
+  "notes": "- many audits and changes to the tours, voice interaction modifications\n- voice commands integrating into tours\n- tour auditing\n- inspect tours, dev rest\n- debugging\n- more tour refinement\n- tour engine tweaks\n- polished voice selector carousel\n- added voiceposterCards\n- cleaned to final repos",
   "orgName": "Shelburne Food Shelf",
   "orgUrl": "https://www.shelburnefoodshelf.org"
 }

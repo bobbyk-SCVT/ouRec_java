@@ -57,8 +57,8 @@ android {
         applicationId = "com.local.recipebook"
         minSdk = 26
         targetSdk = 37
-        versionCode = 31
-        versionName = "1.159 Shelburne Food Shelf"
+        versionCode = 32
+        versionName = "1.160 Shelburne Food Shelf"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
