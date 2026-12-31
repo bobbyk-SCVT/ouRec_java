@@ -34,7 +34,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -319,7 +319,7 @@ fun KitchenDevicesSheet(
                         WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Icon(Icons.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
                                     Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                                 }
                                 Switch(checked = state.voiceBroadcastEnabled, onCheckedChange = { deviceHub.setVoiceBroadcastEnabled(it) })

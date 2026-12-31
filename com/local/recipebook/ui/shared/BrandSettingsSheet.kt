@@ -165,6 +165,9 @@ fun BrandSettingsSheet(
     onDismiss: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
+    val chrome = LocalOverlayChrome.current
+    val cardRadius = (chrome.cornerRadiusDp * 0.78f).coerceIn(4f, 22f).dp
+    val inputRadius = (chrome.cornerRadiusDp * 0.67f).coerceIn(4f, 18f).dp
     val context = LocalContext.current
     val localStore = remember(context) { LocalRecipeStore(context) }
 
@@ -291,14 +294,13 @@ fun BrandSettingsSheet(
             contentPadding = PaddingValues(bottom = 12.dp)
         ) {
             item {
-                // Inside BrandSettingsSheet.kt, replace the header Row (lines 287–303):
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Theme & Appearance",
+                        text = "Theme & appearance",
                         color = tokens.textPrimary,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
@@ -330,7 +332,7 @@ fun BrandSettingsSheet(
                         .fillMaxWidth()
                         .clickable { showIdentityEditor = !showIdentityEditor },
                     color = previewBackground,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(cardRadius),
                     border = BorderStroke(
                         width = if (showIdentityEditor) 1.5.dp else 1.dp,
                         color = if (showIdentityEditor) previewAccent else tokens.border
@@ -396,7 +398,7 @@ fun BrandSettingsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "LOGO EMBLEM",
+                                text = "App icon",
                                 color = previewAccent,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
@@ -459,7 +461,7 @@ fun BrandSettingsSheet(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = "CUSTOM BRAND WORDMARK",
+                            text = "App name",
                             color = previewAccent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -471,7 +473,7 @@ fun BrandSettingsSheet(
                                     draftPrefix = it
                                     commitBrand(prefix = it)
                                 },
-                                label = { Text("Accent Prefix") },
+                                label = { Text("Highlighted part") },
                                 placeholder = { Text("ouR") },
                                 singleLine = true,
                                 modifier = Modifier.weight(0.4f)
@@ -482,7 +484,7 @@ fun BrandSettingsSheet(
                                     draftSuffix = it
                                     commitBrand(suffix = it)
                                 },
-                                label = { Text("Brand Name") },
+                                label = { Text("Rest of name") },
                                 placeholder = { Text("ecipes") },
                                 singleLine = true,
                                 modifier = Modifier.weight(0.6f)
@@ -501,7 +503,7 @@ fun BrandSettingsSheet(
                         .fillMaxWidth()
                         .clickable { expandAppearance = !expandAppearance },
                     color = tokens.surfaceElevated,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(cardRadius),
                     border = if (borderAlpha > 0f) {
                         BorderStroke(
                             width = OverlayChrome.InnerBorderWidth,
@@ -518,7 +520,7 @@ fun BrandSettingsSheet(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "COLORS & APPEARANCE",
+                                text = "Colors & appearance",
                                 color = previewAccent,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
@@ -543,7 +545,7 @@ fun BrandSettingsSheet(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "COLOR SCHEME",
+                        text = "Color theme",
                         color = previewAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -551,7 +553,7 @@ fun BrandSettingsSheet(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         color = tokens.surfaceElevated,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(inputRadius),
                         border = BorderStroke(
                             width = if (showThemePicker) 1.5.dp else 1.dp,
                             color = if (showThemePicker) previewAccent else tokens.border
@@ -635,7 +637,7 @@ fun BrandSettingsSheet(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = previewBackground,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(inputRadius),
                     border = BorderStroke(
                         width = if (showColorCustomizer) 1.5.dp else 1.dp,
                         color = if (showColorCustomizer) previewAccent else tokens.border
@@ -768,7 +770,7 @@ fun BrandSettingsSheet(
                                                 }
                                             }
                                         },
-                                        label = { Text("${activeSlot.label} Hex (e.g. #E07A5F)", fontSize = 11.sp) },
+                                        label = { Text("${activeSlot.label} color code (optional)", fontSize = 11.sp) },
                                         placeholder = { Text("#RRGGBB", fontSize = 11.sp) },
                                         isError = isHexInvalid,
                                         singleLine = true,
@@ -787,7 +789,7 @@ fun BrandSettingsSheet(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = previewBackground,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(inputRadius),
                     border = BorderStroke(
                         width = if (showOverlayStyleEditor) 1.5.dp else 1.dp,
                         color = if (showOverlayStyleEditor) previewAccent else tokens.border
@@ -1064,7 +1066,7 @@ fun BrandSettingsSheet(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "GUIDED TOURS",
+                                        text = "Guided tours",
                                         color = previewAccent,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
@@ -1182,7 +1184,7 @@ fun BrandSettingsSheet(
                                         unfocusedContainerColor = tokens.surface.copy(alpha = (chrome.itemFillAlpha * 0.55f).coerceIn(0.12f, 0.65f)),
                                         cursorColor = previewAccent
                                     ),
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(inputRadius),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
