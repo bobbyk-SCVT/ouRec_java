@@ -20,8 +20,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
 import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.MealCourseRole
 import com.local.recipebook.data.schema.MealSlot
@@ -43,6 +45,12 @@ fun MealsSheet(
     onDismiss: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
+    val chrome = LocalOverlayChrome.current
+    val cardRadius = (chrome.cornerRadiusDp * 0.78f).coerceIn(4f, 22f).dp
+    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
+    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+    val cardBorder = if (borderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+
     val context = LocalContext.current
     val recipesById = remember(recipes) { recipes.associateBy { it.id } }
 
@@ -74,14 +82,15 @@ fun MealsSheet(
         )
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = tokens.surface
+    BrandedOverlayFrame(
+        brand = brand,
+        heightFraction = 0.86f,
+        onDismiss = onDismiss
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -89,42 +98,45 @@ fun MealsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "Meals",
+                            color = tokens.textPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "${meals.size}",
+                            color = tokens.textSecondary.copy(alpha = 0.65f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Normal
+                        )
+                    }
                     Text(
-                        text = "@Meals (${meals.size})",
-                        color = tokens.textPrimary,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Multi-course meal bundles made from your recipes.",
+                        text = "Group recipes together into a full meal.",
                         color = tokens.textSecondary,
                         fontSize = 12.sp
                     )
                 }
-                Button(
-                    onClick = {
-                        editingMeal = null
-                        isCreatingNew = true
-                    },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Add,
-                        contentDescription = "New @Meal",
-                        tint = tokens.background,
-                        modifier = Modifier.size(16.dp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    WispyPrimaryButton(
+                        text = "New meal",
+                        onClick = {
+                            editingMeal = null
+                            isCreatingNew = true
+                        }
                     )
-                    Spacer(Modifier.width(4.dp))
-                    Text("New", color = tokens.background, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        Icon(Icons.Rounded.Close, "Close meals", tint = tokens.textSecondary)
+                    }
                 }
             }
 
             if (shareErrorMsg != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(cardRadius),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -147,9 +159,9 @@ fun MealsSheet(
 
             if (meals.isEmpty()) {
                 Surface(
-                    color = tokens.surfaceElevated,
-                    shape = RoundedCornerShape(14.dp),
-                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
+                    color = tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
+                    shape = RoundedCornerShape(cardRadius),
+                    border = cardBorder,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -157,13 +169,13 @@ fun MealsSheet(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "No @Meals yet",
+                            text = "No meals yet",
                             color = tokens.textPrimary,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSize = 15.sp
                         )
                         Text(
-                            text = "Bundle a main recipe with sides, sauces, drinks, or desserts so you can drop the whole dinner onto any day at once.",
+                            text = "Bundle a main dish with sides, sauces, drinks, or desserts so you can plan the whole dinner at once.",
                             color = tokens.textSecondary,
                             fontSize = 12.sp
                         )
@@ -171,18 +183,18 @@ fun MealsSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.heightIn(max = 460.dp),
+                    modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 28.dp)
+                    contentPadding = PaddingValues(bottom = 16.dp)
                 ) {
                     items(meals, key = { it.id }) { meal ->
                         val totals = remember(meal, recipesById) {
                             MealNutritionAggregator.aggregateMeal(meal, recipesById)
                         }
                         Surface(
-                            color = tokens.surfaceElevated,
-                            shape = RoundedCornerShape(14.dp),
-                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
+                            color = tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
+                            shape = RoundedCornerShape(cardRadius),
+                            border = cardBorder,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -196,10 +208,10 @@ fun MealsSheet(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "@${meal.name}",
+                                            text = meal.name,
                                             color = tokens.accent,
                                             fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -226,18 +238,18 @@ fun MealsSheet(
                                                         context = context,
                                                         uri = uri,
                                                         mimeType = "application/octet-stream",
-                                                        chooserTitle = "Share @${meal.name} ($fileName)",
-                                                        extraText = "Shared @${meal.name} meal bundle from ${brand.fullDisplayName}"
+                                                        chooserTitle = "Share ${meal.name} ($fileName)",
+                                                        extraText = "Shared ${meal.name} meal bundle from ${brand.fullDisplayName}"
                                                     )
                                                 }.onFailure { err ->
-                                                    shareErrorMsg = err.message ?: "Could not export @${meal.name}."
+                                                    shareErrorMsg = err.message ?: "Could not export ${meal.name}."
                                                 }
                                             },
                                             modifier = Modifier.size(30.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.IosShare,
-                                                contentDescription = "Share @Meal bundle",
+                                                contentDescription = "Share meal",
                                                 tint = tokens.accent,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -248,7 +260,7 @@ fun MealsSheet(
                                         ) {
                                             Icon(
                                                 imageVector = if (meal.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                                contentDescription = "Favorite @Meal",
+                                                contentDescription = "Favorite meal",
                                                 tint = if (meal.isFavorite) tokens.accent else tokens.textSecondary,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -262,7 +274,7 @@ fun MealsSheet(
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Rounded.Edit,
-                                                contentDescription = "Edit @Meal",
+                                                contentDescription = "Edit meal",
                                                 tint = tokens.textSecondary,
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -273,14 +285,14 @@ fun MealsSheet(
                                 if (nutritionEnabled && totals.calories > 0) {
                                     Surface(
                                         color = tokens.surface,
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+                                        shape = RoundedCornerShape(pillRadius),
+                                        border = cardBorder
                                     ) {
                                         Text(
                                             text = "Combined: ${totals.calories} kcal • ${totals.proteinGrams}g P • ${totals.carbsGrams}g C • ${totals.fatGrams}g F",
                                             color = tokens.timerActive,
                                             fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold,
+                                            fontWeight = FontWeight.Medium,
                                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                         )
                                     }
@@ -325,7 +337,6 @@ fun MealsSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -361,9 +372,9 @@ private fun MealEditorDialog(
         containerColor = tokens.surface,
         title = {
             Text(
-                text = if (initialMeal == null) "New @Meal Bundle" else "Edit @${initialMeal.name}",
+                text = if (initialMeal == null) "New meal" else "Edit ${initialMeal.name}",
                 color = tokens.textPrimary,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
         },
         text = {
@@ -371,14 +382,14 @@ private fun MealEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("@Meal Name (e.g. Friday Taco Night)") },
+                    label = { Text("Meal name (e.g. Friday Taco Night)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = subtitle,
                     onValueChange = { subtitle = it },
-                    label = { Text("Occasion / Menu Note (optional)") },
+                    label = { Text("Note or occasion (optional)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -388,15 +399,15 @@ private fun MealEditorDialog(
                         text = "Combined: ${previewTotals.calories} kcal • ${previewTotals.proteinGrams}g P • ${previewTotals.carbsGrams}g C • ${previewTotals.fatGrams}g F",
                         color = tokens.timerActive,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
 
                 Text(
-                    text = "COURSES IN THIS @MEAL (${slots.size})",
+                    text = "Courses in this meal ${slots.size}",
                     color = tokens.accent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
 
                 if (slots.isNotEmpty()) {
@@ -457,7 +468,7 @@ private fun MealEditorDialog(
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Add ${pickerRole.label} Recipe", color = tokens.accent, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text("Add ${pickerRole.label} recipe", color = tokens.accent, fontWeight = FontWeight.Medium, fontSize = 12.sp)
                 }
             }
         },
@@ -478,14 +489,14 @@ private fun MealEditorDialog(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
             ) {
-                Text("Save @Meal", color = tokens.background, fontWeight = FontWeight.Bold)
+                Text("Save meal", color = tokens.background, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             Row {
                 if (onDelete != null) {
                     TextButton(onClick = onDelete) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Medium)
                     }
                 }
                 TextButton(onClick = onDismiss) {
@@ -507,7 +518,7 @@ private fun MealEditorDialog(
         AlertDialog(
             onDismissRequest = { showRecipePicker = false },
             containerColor = tokens.surface,
-            title = { Text("Pick ${pickerRole.label} Recipe", color = tokens.textPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text("Pick ${pickerRole.label} recipe", color = tokens.textPrimary, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -534,7 +545,7 @@ private fun MealEditorDialog(
                                 border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(rec.title, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(rec.title, color = tokens.textPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp)
                                     Text(
                                         text = "${rec.effectiveCategories.first()} • ${rec.totalMinutes}m",
                                         color = tokens.textSecondary,

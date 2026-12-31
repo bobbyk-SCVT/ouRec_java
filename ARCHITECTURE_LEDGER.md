@@ -28,7 +28,7 @@ Every cornerstone `.kt` file begins with this structured block:
 ---
 
 ## 2. Cornerstone Registry
-(See previous ledger version — all cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered.)
+(All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered.)
 
 ---
 
@@ -42,5 +42,6 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 1 — Structure Engine:** `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` placed inside `app/src/main/java/`, `newRelease.ps1` and `debugCommit.ps1` unified on `git subtree push`.
 - [x] **Step 2 — Design Constitution & Registry Backfill:** Locked in the Design & Function Constitution and registered all cornerstone modules.
 - [x] **Step 3 (Agenda Locked) — Single Modal Style Rule:** Added *Fixed, Scrollable Dialog Only* to Section 3B.
-- [x] **Step 3A — Unified Branding, Plain-Language & Modal Fix (Batch 1):** Converted `FilterBottomSheet.kt` to `BrandedOverlayFrame` fixed scrollable dialog; standardized `chrome.cornerRadiusDp`, calm Title Case headers, and plain-language wording across `FilterBottomSheet.kt`, `SharedIntakeSheet.kt`, and `ShelfConfigDialog.kt` (including converting nested `ShelfPinPickerDialog` to `BrandedOverlayFrame`).
-- [ ] **Step 3B — Backfill `ARCH CONTRACT` Headers & `BrandSettingsSheet.kt` Polish:** Complete `BrandSettingsSheet.kt` corner-radius/Title Case polish and check remaining legacy drag-up sheets (`OrganizeModalSheet.kt`, `LibraryExportSheet.kt`, `LibraryImportSheets.kt`, `MealPlanSheet.kt`, `MealsSheet.kt`, `BulkActionSheets.kt`).
+- [x] **Step 3A — Unified Branding, Plain-Language & Modal Fix (Batch 1):** Converted `FilterBottomSheet.kt` and `ShelfPinPickerDialog` to `BrandedOverlayFrame`; standardized `chrome.cornerRadiusDp`, calm Title Case headers, and plain-language copy across `FilterBottomSheet.kt`, `SharedIntakeSheet.kt`, and `ShelfConfigDialog.kt`.
+- [x] **Step 3B — Legacy Drag-Up Sheet Conversions (Batch 2):** Converted `OrganizeModalSheet.kt` and `MealsSheet.kt` from `ModalBottomSheet` to fixed, scrollable `BrandedOverlayFrame` dialogs with `chrome.cornerRadiusDp`, `WispyPrimaryButton`, and plain-language/Title Case copy. Zero `ModalBottomSheet` usages remain across the audited library/shared sheets.
+- [ ] **Step 3C — Final Polish & `ARCH CONTRACT` Headers:** Polish `BrandSettingsSheet.kt` Title Case/plain-language copy, clear the 5 icon deprecation warnings (`StickyNote2`, `VolumeUp`, `VolumeOff`), and backfill `ARCH CONTRACT` headers into cornerstone `.kt` files.

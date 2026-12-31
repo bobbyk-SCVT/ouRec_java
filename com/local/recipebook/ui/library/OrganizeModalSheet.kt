@@ -5,9 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
@@ -20,7 +22,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 
 enum class OrganizeKind(val prefix: String, val label: String) {
     SHELF("+", "Shelf"),
@@ -50,10 +56,13 @@ fun OrganizeModalSheet(
     availableTags: List<String> = emptyList(),
     onAddItem: (OrganizeChipItem) -> Unit,
     onRemoveItem: (OrganizeChipItem) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    brand: BrandSkin = BrandSkin()
 ) {
     val tokens = LocalThemeTokens.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val chrome = LocalOverlayChrome.current
+    val inputRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
+    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
 
     var query by remember { mutableStateOf("") }
     var activeFilterKind by remember { mutableStateOf<OrganizeKind?>(null) }
@@ -154,7 +163,6 @@ fun OrganizeModalSheet(
                 if (lockedKind != null || lowerNeedle.isNotEmpty()) {
                     list.take(18)
                 } else {
-                    // Interleave across kinds when browsing with an empty query
                     val byKind = list.groupBy { it.kind }
                     val maxDepth = byKind.values.maxOfOrNull { it.size } ?: 0
                     buildList {
@@ -181,20 +189,18 @@ fun OrganizeModalSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = tokens.border) }
+    BrandedOverlayFrame(
+        brand = brand,
+        heightFraction = 0.62f,
+        onDismiss = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
             Row(
@@ -206,22 +212,18 @@ fun OrganizeModalSheet(
                     text = title,
                     color = tokens.textPrimary,
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Button(
+                WispyPrimaryButton(
+                    text = "Done",
                     onClick = {
                         if (query.isNotBlank()) commitQueryBuffer()
                         onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                    modifier = Modifier.height(34.dp)
-                ) {
-                    Text("Done", color = tokens.background, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+                    }
+                )
             }
 
             // 1. Single scrolling Applied strip (tap to remove)
@@ -254,7 +256,7 @@ fun OrganizeModalSheet(
                 }
             } else {
                 Text(
-                    text = "Nothing applied yet — type or tap a hint below.",
+                    text = "Nothing added yet — type or tap a suggestion below.",
                     color = tokens.textSecondary,
                     fontSize = 12.sp
                 )
@@ -275,7 +277,7 @@ fun OrganizeModalSheet(
                 placeholder = {
                     val hint = orderedKinds.joinToString(", ") { "${it.prefix} ${it.label}" }
                     Text(
-                        text = "Filter or add ($hint)...",
+                        text = "Search or add ($hint)...",
                         color = tokens.textSecondary,
                         fontSize = 13.sp,
                         maxLines = 1,
@@ -298,10 +300,10 @@ fun OrganizeModalSheet(
                     }
                 },
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(inputRadius)
             )
 
-            // 3. Single unified hint row: 1-tap sigil toggles + live mixed/filtered hints
+            // 3. Single unified hint row
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -313,8 +315,8 @@ fun OrganizeModalSheet(
                         modifier = Modifier.clickable {
                             activeFilterKind = if (activeFilterKind == kind) null else kind
                         },
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (isSelected) tokens.accent.copy(alpha = 0.18f) else tokens.surfaceElevated,
+                        shape = RoundedCornerShape(pillRadius),
+                        color = if (isSelected) tokens.accent.copy(alpha = 0.18f) else tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
                         border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
                             color = if (isSelected) tokens.accent else tokens.border
