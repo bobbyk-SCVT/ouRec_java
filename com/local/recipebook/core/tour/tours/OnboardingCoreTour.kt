@@ -9,13 +9,13 @@ import com.local.recipebook.core.tour.TourStep
 
 val onboardingCore = TourManifest(
     id = TourRegistry.ONBOARDING_ID,
-    version = 4,
+    version = 5,
     kind = TourKind.ONBOARDING,
     title = "Welcome to ouRecipes",
     summary = "An overview of smart shelves, multi-select bulk actions, the side rail, and private sharing.",
     category = "Getting Started",
     difficulty = "Basic",
-    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail", "multi select", "bulk"),
+    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail", "layers", "multi select", "bulk"),
     steps = listOf(
         TourStep(
             id = "welcome_sandbox",
@@ -28,9 +28,16 @@ val onboardingCore = TourManifest(
             id = "rail_open",
             targetId = TourTargetId.PULLOUT_ACTION_TAB,
             title = "Your floating side rail",
-            body = "Tap the chevron tab here to open the rail. Inside, you'll find Layers (to toggle features like Nutrition, Meal Planning, and Timers on or off), Settings (themes, brand style, and Guided Tours), your Grocery Cart, and quick Import.",
+            body = "Tap the chevron tab here to open the rail. Inside, you'll find Layers, Settings, your Grocery Cart, and quick Import.",
             gesture = TourGesture.TAP,
             requiredRepetitions = 1
+        ),
+        TourStep(
+            id = "rail_layers_peek",
+            targetId = TourTargetId.RAIL_LAYERS_ICON,
+            title = "Where Layers live",
+            body = "This Layers icon is where you turn features like Nutrition, Meal Planning, Ratings, and Timers on or off anytime. We'll walk through how each layer transforms the app in a dedicated Layers tour—tap Next to close the rail and keep going.",
+            gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "shelf_peek",
@@ -57,7 +64,7 @@ val onboardingCore = TourManifest(
             id = "ob_bulk_favorite",
             targetId = TourTargetId.BULK_BAR_FAVORITE,
             title = "Mark your go-to favorites",
-            body = "Favoriting is your way of telling ouRecipes, "I make this often and love it." It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes—so on a busy Tuesday, your best recipes rise right to the top.",
+            body = "Favoriting is your way of telling ouRecipes, \"I make this often and love it.\" It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes—so on a busy Tuesday, your best recipes rise right to the top.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
