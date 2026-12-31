@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val plannerPlanTour = TourManifest(
     id = TourRegistry.PLANNER_PLAN_TOUR_ID,
-    version = 1,
+    version = 2,
     kind = TourKind.ONBOARDING,
     title = "Meal Planner: 7-Day Plan",
     summary = "Schedule dinners, adjust servings inline, check daily macros, and export days to your calendar.",
@@ -35,7 +35,7 @@ val plannerPlanTour = TourManifest(
         ),
         TourStep(
             id = "pp_date_strip",
-            targetId = TourTargetId.PLANNER_DATE_STRIP,
+            targetId = TourTargetId.PLANNER_TAB_PLAN,
             title = "Switch weeks anytime",
             body = "Use the calendar strip at the top to jump between this week and future weeks. It stays visible across all three tabs so you never lose your place.",
             gesture = TourGesture.OBSERVE

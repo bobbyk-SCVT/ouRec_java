@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val onboardingCore = TourManifest(
     id = TourRegistry.ONBOARDING_ID,
-    version = 1,
+    version = 2,
     kind = TourKind.ONBOARDING,
     title = "Welcome to ouRecipes",
     summary = "An overview of smart shelves, workspace layers, the side rail, and private sharing.",
@@ -34,18 +34,17 @@ val onboardingCore = TourManifest(
         ),
         TourStep(
             id = "shelf_peek",
-            targetId = TourTargetId.COURSE_PEEK_HEADER,
+            targetId = null,
             title = "Smart shelves instead of folders",
-            body = "Each row is a live shelf powered by simple rules—so matching recipes flow in automatically as your library grows. You can also pin favorites directly onto a shelf whenever you like. Go ahead and swipe left or right to peek through cards, or press and hold to select a few at once.",
-            gesture = TourGesture.SWIPE_LEFT,
-            requiredRepetitions = 1
+            body = "Each row is a live shelf powered by simple rules—so matching recipes flow in automatically as your library grows. You can also pin favorites directly onto a shelf whenever you like. Go ahead and swipe left or right to peek through cards, or press and hold to select a few at once, then tap Next.",
+            gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "export_wall",
-            targetId = TourTargetId.EXPORT_PROFILE_SHEET,
+            targetId = null,
             title = "Private, local-first sharing",
             body = "When you export a recipe or cookbook PDF, your personal notes stay private unless you choose to include them, and your chosen brand skin comes along for the ride.",
-            gesture = TourGesture.TAP,
+            gesture = TourGesture.OBSERVE,
             dryRunToast = "Preview only: export bundle stayed local."
         ),
         TourStep(

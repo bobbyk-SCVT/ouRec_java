@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val multiSelectTour = TourManifest(
     id = TourRegistry.MULTI_SELECT_TOUR_ID,
-    version = 1,
+    version = 2,
     kind = TourKind.ONBOARDING,
     title = "Multi-Select & Bulk Editing",
     summary = "Select multiple recipes at once to move them into collections, update tags, add to meals, favorite, rate, or delete in bulk.",
@@ -19,11 +19,10 @@ val multiSelectTour = TourManifest(
     steps = listOf(
         TourStep(
             id = "ms_intro",
-            targetId = TourTargetId.COURSE_PEEK_HEADER,
+            targetId = null,
             title = "Select multiple recipes at once",
-            body = "From the home screen, press and hold any recipe card on a shelf (or in List view) to enter Multi-Select mode. While active, tap additional cards to add or remove them from your selection.",
-            gesture = TourGesture.LONG_PRESS,
-            requiredRepetitions = 1
+            body = "From the home screen, press and hold any recipe card on a shelf (or in List view) to enter Multi-Select mode. While active, tap additional cards to add or remove them from your selection, then tap Next.",
+            gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ms_bar",
