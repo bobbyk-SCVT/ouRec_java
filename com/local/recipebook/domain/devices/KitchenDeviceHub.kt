@@ -90,7 +90,15 @@ data class AndroidVoiceOption(
     val name: String,
     val displayName: String,
     val isNetwork: Boolean,
-    val quality: Int
+    val quality: Int,
+    val shortCode: String = "",
+    val personaTag: String = if (isNetwork) "Natural" else "Offline",
+    val qualityLabel: String = when {
+        quality >= 500 -> "Studio"
+        quality >= 400 -> "High"
+        quality >= 300 -> "Normal"
+        else -> "Basic"
+    }
 )
 
 enum class TimerAlertStyle(val label: String, val toneType: Int?) {
@@ -437,8 +445,8 @@ class KitchenDeviceHub(context: Context) {
                     engine?.voices
                         ?.filter { it.locale.language == "en" && it.locale.country == "US" }
                         ?.sortedWith(
-                            compareByDescending<android.speech.tts.Voice> { it.quality }
-                                .thenBy { it.isNetworkConnectionRequired }
+                            compareByDescending<android.speech.tts.Voice> { it.isNetworkConnectionRequired }
+                                .thenByDescending { it.quality }
                                 .thenBy { it.name }
                         )
                         .orEmpty()
@@ -446,20 +454,35 @@ class KitchenDeviceHub(context: Context) {
 
                 val savedVoiceName = prefs.getString("selected_android_voice", "").orEmpty()
                 val chosenVoice = allUsVoices.firstOrNull { it.name == savedVoiceName }
+                    ?: allUsVoices.firstOrNull { it.isNetworkConnectionRequired }
                     ?: allUsVoices.firstOrNull()
 
                 if (chosenVoice != null) {
                     runCatching { engine?.voice = chosenVoice }
                 }
 
+                val friendlyPersonas = listOf(
+                    "Warm", "Crisp", "Calm", "Bright", "Smooth", "Clear",
+                    "Gentle", "Steady", "Lively", "Soft", "Rich", "Fresh"
+                )
                 val options = allUsVoices.mapIndexed { idx, v ->
-                    val tag = if (v.isNetworkConnectionRequired) "Net" else "Local"
                     val short = v.name.substringAfterLast("-").take(14)
+                    val persona = friendlyPersonas[idx % friendlyPersonas.size]
+                    val typeTag = if (v.isNetworkConnectionRequired) "Natural" else "Offline"
+                    val qLabel = when {
+                        v.quality >= 500 -> "Studio"
+                        v.quality >= 400 -> "High"
+                        v.quality >= 300 -> "Normal"
+                        else -> "Basic"
+                    }
                     AndroidVoiceOption(
                         name = v.name,
-                        displayName = "Voice ${idx + 1} ($tag • $short)",
+                        displayName = "$persona ${idx + 1}",
                         isNetwork = v.isNetworkConnectionRequired,
-                        quality = v.quality
+                        quality = v.quality,
+                        shortCode = short,
+                        personaTag = typeTag,
+                        qualityLabel = qLabel
                     )
                 }
 
@@ -782,6 +805,11 @@ class KitchenDeviceHub(context: Context) {
 
     fun previewCurrentVoice() {
         broadcastMessage("Kitchen timer done for garlic butter pasta: Simmer sauce.", forceVoice = true)
+    }
+
+    fun selectAndPreviewAndroidVoice(voiceName: String) {
+        selectAndroidVoice(voiceName)
+        previewCurrentVoice()
     }
 
     fun saveCloudTtsConfig(

@@ -340,68 +340,15 @@ fun KitchenDevicesSheet(
                                         Text("Test Voice", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                var voiceMenuExpanded by remember { mutableStateOf(false) }
-                                val selectedVoiceLabel = state.availableVoices
-                                    .firstOrNull { it.name == state.selectedVoiceName }
-                                    ?.displayName
-                                    ?: state.availableVoices.firstOrNull()?.displayName
-                                    ?: "System Default"
-                                Box(modifier = Modifier.fillMaxWidth()) {
-                                    OutlinedButton(
-                                        onClick = { voiceMenuExpanded = true },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, tokens.accent.copy(alpha = 0.45f)),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                text = selectedVoiceLabel,
-                                                color = tokens.textPrimary,
-                                                fontSize = 12.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            Icon(
-                                                imageVector = Icons.Rounded.ArrowDropDown,
-                                                contentDescription = "Choose voice",
-                                                tint = tokens.accent
-                                            )
-                                        }
-                                    }
-                                    DropdownMenu(
-                                        expanded = voiceMenuExpanded,
-                                        onDismissRequest = { voiceMenuExpanded = false },
-                                        modifier = Modifier.heightIn(max = 280.dp)
-                                    ) {
-                                        state.availableVoices.forEach { voice ->
-                                            DropdownMenuItem(
-                                                text = {
-                                                    Text(
-                                                        text = voice.displayName,
-                                                        fontSize = 12.sp,
-                                                        fontWeight = if (state.selectedVoiceName == voice.name) FontWeight.Bold else FontWeight.Normal,
-                                                        color = if (state.selectedVoiceName == voice.name) tokens.accent else tokens.textPrimary
-                                                    )
-                                                },
-                                                onClick = {
-                                                    deviceHub.selectAndroidVoice(voice.name)
-                                                    voiceMenuExpanded = false
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                                if (state.cloudTtsEnabled && state.cloudTtsEndpoint.isNotBlank()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text("Cloud AI TTS is active (set in Speakers • Advanced). Device voice is used as offline fallback.", color = tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp)
-                                }
+                                Spacer(Modifier.height(8.dp))
+                                VoicePosterShelf(
+                                    voices = state.availableVoices,
+                                    selectedVoiceName = state.selectedVoiceName,
+                                    cloudTtsEnabled = state.cloudTtsEnabled,
+                                    cloudTtsEndpoint = state.cloudTtsEndpoint,
+                                    onSelectVoice = { deviceHub.selectAndroidVoice(it) },
+                                    onPreviewVoice = { deviceHub.selectAndPreviewAndroidVoice(it) }
+                                )
                             }
                         }
                     }
