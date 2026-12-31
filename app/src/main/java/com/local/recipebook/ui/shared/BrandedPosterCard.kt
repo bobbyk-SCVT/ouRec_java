@@ -83,6 +83,7 @@ fun BrandedPosterCard(
     isSelected: Boolean = false,
     isSelectionMode: Boolean = false,
     isFavorite: Boolean = false,
+    rating: Int = 0,
     hasActiveTimer: Boolean = false,
     focusAlpha: Float = 1f,
     textBoost: Float = 0f,
@@ -372,13 +373,50 @@ fun BrandedPosterCard(
                             )
                         }
                     }
+                    if (rating > 0 && !isSelectionMode) {
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = (if (isDarkBackdrop) Color.Black else Color.White).copy(alpha = 0.42f),
+                            border = BorderStroke(0.75.dp, tokens.accent.copy(alpha = 0.65f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = "$rating stars",
+                                    tint = tokens.accent,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = "$rating",
+                                    color = if (isDarkBackdrop) Color.White else tokens.textPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
                     if (isFavorite && !isSelectionMode) {
-                        Icon(
-                            imageVector = Icons.Rounded.Favorite,
-                            contentDescription = "Favorite",
-                            tint = if (isDarkBackdrop) tokens.accent else tokens.background,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = (if (isDarkBackdrop) Color.Black else Color.White).copy(alpha = 0.42f),
+                            border = BorderStroke(0.75.dp, tokens.accent.copy(alpha = 0.65f))
+                        ) {
+                            Box(
+                                modifier = Modifier.size(22.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Favorite,
+                                    contentDescription = "Favorite",
+                                    tint = tokens.accent,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
                     }
                     if (isSelectionMode) {
                         Icon(

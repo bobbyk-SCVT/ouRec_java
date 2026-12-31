@@ -580,6 +580,8 @@ fun BooksScreen(
     tourCloseSearchTrigger: Int = 0,
     tourSelectDemoRecipesTrigger: Int = 0,
     tourClearSelectionTrigger: Int = 0,
+    tourOpenExportTrigger: Int = 0,
+    tourCloseExportTrigger: Int = 0,
     tourDemoShelfTitle: String = "",
     tourDemoShelfInclude: String = "",
     onOpenDevices: () -> Unit = {},
@@ -750,6 +752,18 @@ fun BooksScreen(
     var pendingScrollToRecipeKey by remember { mutableStateOf<String?>(null) }
 
     val recipesById = remember(recipes) { recipes.associateBy { it.id } }
+    LaunchedEffect(tourOpenExportTrigger) {
+        if (tourOpenExportTrigger > 0) {
+            exportFocusRecipe = selectedRecipeIds.firstOrNull()?.let { recipesById[it] } ?: recipes.firstOrNull()
+            activeModal = ActiveModal.EXPORT_SHEET
+        }
+    }
+    LaunchedEffect(tourCloseExportTrigger) {
+        if (tourCloseExportTrigger > 0 && activeModal == ActiveModal.EXPORT_SHEET) {
+            activeModal = ActiveModal.NONE
+            exportFocusRecipe = null
+        }
+    }
     val availableLibraryTags = remember(recipes, meals) {
         (recipes.flatMap { it.tags } + meals.flatMap { it.tags }).map { it.trim().removePrefix("#").lowercase() }.filter { it.isNotEmpty() }.distinct().sorted()
     }
@@ -946,6 +960,7 @@ fun BooksScreen(
 
     Scaffold(
         containerColor = tokens.background,
+        floatingActionButtonPosition = FabPosition.Center,
         floatingActionButton = {
             if (isSelectionMode) {
                 BulkSelectionBar(
