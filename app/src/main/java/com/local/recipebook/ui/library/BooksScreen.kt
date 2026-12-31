@@ -958,6 +958,10 @@ fun BooksScreen(
                         val anyFav = selectedRecipeIds.any { recipesById[it]?.isFavorite == false } || selectedMealIds.any { id -> meals.firstOrNull { it.id == id }?.isFavorite == false }
                         onBulkSetFavorite(selectedRecipeIds, selectedMealIds, anyFav)
                     },
+                    onExportSelected = {
+                        exportFocusRecipe = selectedRecipeIds.firstOrNull()?.let { recipesById[it] }
+                        activeModal = ActiveModal.EXPORT_SHEET
+                    },
                     onDeleteSelected = { showBulkDeleteConfirm = true }
                 )
             } else if (effectiveBusy) {

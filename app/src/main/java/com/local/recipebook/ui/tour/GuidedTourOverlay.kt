@@ -358,6 +358,14 @@ fun GuidedTourOverlay(
         val cardStartPad = if (isRailStep) 16.dp else 24.dp
         val cardEndPad = if (isRailStep) 76.dp else 24.dp
 
+        val isBulkBarStep = step.id == "shelf_peek" ||
+            step.id.startsWith("ms_") ||
+            (step.targetId?.name?.startsWith("BULK_BAR_") == true)
+        val bottomPad = when {
+            step.id == "shelf_peek" -> 112.dp
+            isBulkBarStep -> 104.dp
+            else -> 36.dp
+        }
         val cardModifier = if (cardOffsetY != null && !isRailStep) {
             Modifier
                 .align(Alignment.TopCenter)
@@ -373,7 +381,7 @@ fun GuidedTourOverlay(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = cardStartPad, end = cardEndPad, bottom = 36.dp)
+                .padding(start = cardStartPad, end = cardEndPad, bottom = bottomPad)
         }
 
         Box(modifier = cardModifier) {

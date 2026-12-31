@@ -9,13 +9,13 @@ import com.local.recipebook.core.tour.TourStep
 
 val onboardingCore = TourManifest(
     id = TourRegistry.ONBOARDING_ID,
-    version = 2,
+    version = 4,
     kind = TourKind.ONBOARDING,
     title = "Welcome to ouRecipes",
-    summary = "An overview of smart shelves, workspace layers, the side rail, and private sharing.",
+    summary = "An overview of smart shelves, multi-select bulk actions, the side rail, and private sharing.",
     category = "Getting Started",
     difficulty = "Basic",
-    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail"),
+    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail", "multi select", "bulk"),
     steps = listOf(
         TourStep(
             id = "welcome_sandbox",
@@ -37,6 +37,57 @@ val onboardingCore = TourManifest(
             targetId = null,
             title = "Smart shelves instead of folders",
             body = "Each row is a live shelf powered by simple rules—so matching recipes flow in automatically as your library grows. You can also pin favorites directly onto a shelf whenever you like. Go ahead and swipe left or right to peek through cards, or press and hold to select a few at once, then tap Next.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_bar",
+            targetId = TourTargetId.BULK_BAR_CONTAINER,
+            title = "Your Bulk Selection Bar",
+            body = "Whenever you press and hold a card, this bar pops up so you don't have to edit recipes one by one. Think of it as your shortcut for tidying up after a big import or meal-prep weekend.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_organize",
+            targetId = TourTargetId.BULK_BAR_ORGANIZE,
+            title = "Organize with collections, tags & meals",
+            body = "Tags aren't just labels—they're what power your smart shelves and search. When you tag a few recipes here (like #weeknight or #glutenfree), they automatically show up on matching shelves and stay easier to find later. You can also group them into Collections or multi-course Meals in one stop.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_favorite",
+            targetId = TourTargetId.BULK_BAR_FAVORITE,
+            title = "Mark your go-to favorites",
+            body = "Favoriting is your way of telling ouRecipes, "I make this often and love it." It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes—so on a busy Tuesday, your best recipes rise right to the top.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_rate",
+            targetId = TourTargetId.BULK_BAR_RATE,
+            title = "Rate selected (1–5 Stars)",
+            body = "Ratings help you remember how a dish actually turned out—great when you're comparing three chili recipes or sorting a shelf by Top Rated. Selecting several at once lets you score a whole batch in a single tap.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_export",
+            targetId = TourTargetId.BULK_BAR_EXPORT,
+            title = "Export selected",
+            body = "Want to share a handful of family recipes with a friend, or save a printable cookbook PDF? Tap here to jump straight into Export with your selection ready to go—and remember, your private notes only leave your device if you choose to include them.",
+            gesture = TourGesture.OBSERVE,
+            dryRunToast = "Preview only: export bundle stayed local."
+        ),
+        TourStep(
+            id = "ob_bulk_delete",
+            targetId = TourTargetId.BULK_BAR_DELETE,
+            title = "Delete selected items",
+            body = "If you ever want to clear out duplicates or old experiments, this removes everything you've highlighted. Don't worry about accidental taps—ouRecipes will always ask you to confirm before anything is deleted.",
+            gesture = TourGesture.OBSERVE,
+            dryRunToast = "Preview only: nothing was deleted."
+        ),
+        TourStep(
+            id = "ob_bulk_clear",
+            targetId = TourTargetId.BULK_BAR_CLEAR,
+            title = "Exit Multi-Select anytime",
+            body = "Done tidying up? Tap the X (or press Android Back) to clear your selection and go right back to normal browsing—no changes are lost.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

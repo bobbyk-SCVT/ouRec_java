@@ -9,13 +9,13 @@ import com.local.recipebook.core.tour.TourStep
 
 val multiSelectTour = TourManifest(
     id = TourRegistry.MULTI_SELECT_TOUR_ID,
-    version = 2,
+    version = 3,
     kind = TourKind.ONBOARDING,
     title = "Multi-Select & Bulk Editing",
-    summary = "Select multiple recipes at once to move them into collections, update tags, add to meals, favorite, rate, or delete in bulk.",
+    summary = "Select multiple recipes at once to move them into collections, update tags, favorite, rate, export, or delete in bulk.",
     category = "Organizing",
     difficulty = "Basic",
-    keywords = listOf("multi select", "multi-select", "bulk", "batch", "edit", "delete", "favorite", "rate", "stars", "move", "organize", "collections", "tags", "meals", "long press"),
+    keywords = listOf("multi select", "multi-select", "bulk", "batch", "edit", "delete", "favorite", "rate", "stars", "move", "organize", "collections", "tags", "meals", "long press", "export", "share"),
     steps = listOf(
         TourStep(
             id = "ms_intro",
@@ -28,35 +28,43 @@ val multiSelectTour = TourManifest(
             id = "ms_bar",
             targetId = TourTargetId.BULK_BAR_CONTAINER,
             title = "Your Bulk Selection Bar",
-            body = "As soon as one or more recipes or meals are selected, this floating bar appears at the bottom showing your selected count and every bulk action you can run.",
+            body = "Whenever you select one or more recipes or meals, this bar appears at the bottom so you can make changes in a batch instead of opening each card individually.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ms_organize",
             targetId = TourTargetId.BULK_BAR_ORGANIZE,
             title = "Organize collections, tags & meals",
-            body = "Tap the label icon to add or remove the selected items from Collections (cookbooks), #tags, or multi-course Meals—all in one place. Because smart shelves update automatically from rules, changing tags here refreshes matching shelves immediately.",
+            body = "Tags do the heavy lifting here: add a tag like #weeknight or #holiday and every matching smart shelf updates on its own. You can also assign selected items to Collections or multi-course Meals in one place.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ms_favorite",
             targetId = TourTargetId.BULK_BAR_FAVORITE,
-            title = "Bulk Favorite",
-            body = "Tap the heart icon to mark or unmark all selected items as favorites in a single tap. (Shown whenever the Ratings & Favorites layer is enabled.)",
+            title = "Mark your go-to favorites",
+            body = "Favoriting flags the dishes you truly love and cook on repeat—making it easy to filter any shelf or meal-planner suggestion down to your tried-and-true hits.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ms_rate",
             targetId = TourTargetId.BULK_BAR_RATE,
             title = "Bulk Rate (1–5 Stars)",
-            body = "Tap the star icon to apply the same star rating across every selected recipe at once—handy after a dinner party or meal-prep weekend.",
+            body = "Ratings help you remember what was a keeper and what needed tweaking, and let you sort shelves by Top Rated. Tap here to apply a rating across your whole selection at once.",
             gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ms_export",
+            targetId = TourTargetId.BULK_BAR_EXPORT,
+            title = "Export selected",
+            body = "Ready to share a few favorites with family or build a PDF cookbook? Tap here to jump right into Export—your personal notes stay private unless you opt to include them.",
+            gesture = TourGesture.OBSERVE,
+            dryRunToast = "Preview only: export bundle stayed local."
         ),
         TourStep(
             id = "ms_delete",
             targetId = TourTargetId.BULK_BAR_DELETE,
             title = "Delete selected items",
-            body = "Tap the trash icon to remove selected items from your library. ouRecipes will always ask you to confirm before deleting anything.",
+            body = "Great for cleaning up duplicates or old tests. Don't worry about mis-taps—ouRecipes always asks you to confirm before removing anything from your library.",
             gesture = TourGesture.OBSERVE,
             dryRunToast = "Preview only: nothing was deleted."
         ),
@@ -64,7 +72,7 @@ val multiSelectTour = TourManifest(
             id = "ms_clear",
             targetId = TourTargetId.BULK_BAR_CLEAR,
             title = "Exit Multi-Select anytime",
-            body = "Tap the X icon on the left of the bar (or press Android Back) to clear your selection and return to normal browsing.",
+            body = "Tap the X icon on the left (or press Android Back) to clear your selection and return to normal browsing without losing any edits you've already saved.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
