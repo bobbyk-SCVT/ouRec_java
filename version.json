@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "1.160 Shelburne Food Shelf",
+  "versionCode": 33,
+  "versionName": "1.161 Shelburne Food Shelf",
   "apkUrl": "https://ourecipes.bluemoondesignvt.com/app-release.apk",
-  "notes": "- many audits and changes to the tours, voice interaction modifications\n- voice commands integrating into tours\n- tour auditing\n- inspect tours, dev rest\n- debugging\n- more tour refinement\n- tour engine tweaks\n- polished voice selector carousel\n- added voiceposterCards\n- cleaned to final repos",
+  "notes": "- followup",
   "orgName": "Shelburne Food Shelf",
   "orgUrl": "https://www.shelburnefoodshelf.org"
 }
