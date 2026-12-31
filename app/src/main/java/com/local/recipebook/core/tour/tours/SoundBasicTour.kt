@@ -9,10 +9,10 @@ import com.local.recipebook.core.tour.TourStep
 
 val soundBasicTour = TourManifest(
     id = TourRegistry.SOUND_BASIC_TOUR_ID,
-    version = 2,
+    version = 3,
     kind = TourKind.ONBOARDING,
     title = "First-Run Voice & Sound Setup",
-    summary = "Pick a natural voice (network voices recommended) and customize your timer alerts before starting the other guided tours.",
+    summary = "Pick a natural voice from the All carousel and customize your timer alerts before starting the other guided tours.",
     category = "Getting Started",
     difficulty = "Basic",
     keywords = listOf("voice", "tts", "sound", "network", "timer", "timers", "alarm", "chime", "spoken", "alerts", "setup", "first run", "hands free", "mic", "privacy"),
@@ -34,10 +34,17 @@ val soundBasicTour = TourManifest(
             requiredRepetitions = 1
         ),
         TourStep(
+            id = "snd_spoken_alerts",
+            targetId = TourTargetId.DEVICES_SPOKEN_ALERTS,
+            title = "Spoken Kitchen Alerts",
+            body = "When enabled, ouRecipes reads timer completions and step prompts aloud so you don't have to touch your phone with messy hands.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
             id = "snd_voice_picker",
             targetId = TourTargetId.DEVICES_VOICE_PICKER,
             title = "Pick your tour & kitchen voice",
-            body = "Network voices usually sound warmer and more natural than offline voices, so we default to one when available. Feel free to browse and tap Test Voice to find your favorite—every tour after this will use your pick.",
+            body = "Swipe through the All voice carousel and tap any card to hear it right away. You can filter by Expressive, Offline, or Classic anytime, and use the mute button to stop speech. Take your time—tap Next when you've found your favorite.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
@@ -45,13 +52,6 @@ val soundBasicTour = TourManifest(
             targetId = TourTargetId.DEVICES_TIMER_ALARM_SOUND,
             title = "Timer Alarm Sound & Spoken ID",
             body = "Choose how timers announce themselves—Double Chime or Urgent Ring—paired with the spoken timer name. Toggle Repeat spoken timer name twice if your kitchen is noisy.",
-            gesture = TourGesture.OBSERVE
-        ),
-        TourStep(
-            id = "snd_spoken_alerts",
-            targetId = TourTargetId.DEVICES_SPOKEN_ALERTS,
-            title = "Spoken Kitchen Alerts",
-            body = "When enabled, ouRecipes reads timer completions and step prompts aloud so you don't have to touch your phone with messy hands.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
