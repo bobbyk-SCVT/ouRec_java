@@ -32,6 +32,7 @@ fun BulkSelectionBar(
     onClear: () -> Unit,
     onOpenMode: (BulkEditMode) -> Unit,
     onToggleFavoriteAll: () -> Unit,
+    onExportSelected: () -> Unit,
     onDeleteSelected: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
@@ -69,6 +70,14 @@ fun BulkSelectionBar(
                 IconButton(onClick = { onOpenMode(BulkEditMode.RATE) }, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_RATE)) {
                     Icon(Icons.Rounded.Star, "Rate selected", tint = tokens.accent, modifier = Modifier.size(19.dp))
                 }
+            }
+            IconButton(onClick = onExportSelected, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_EXPORT)) {
+                Icon(
+                    imageVector = Icons.Rounded.IosShare,
+                    contentDescription = "Export selected",
+                    tint = tokens.accent,
+                    modifier = Modifier.size(18.dp)
+                )
             }
             IconButton(onClick = onDeleteSelected, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_DELETE)) {
                 Icon(

@@ -135,14 +135,19 @@ fun ShelfConfigDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Shelf Title", modifier = Modifier.tourTarget(TourTargetId.SHELF_TITLE_INPUT)) },
+                    label = { Text("Shelf Title") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .tourTarget(TourTargetId.SHELF_TITLE_INPUT),
                     shape = RoundedCornerShape(12.dp)
                 )
 
                 // Pinned mixed-stream items
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_PINNED_SECTION),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -150,7 +155,6 @@ fun ShelfConfigDialog(
                     ) {
                         Text(
                             text = "ON THIS SHELF (PINNED)",
-                        modifier = Modifier.tourTarget(TourTargetId.SHELF_PINNED_SECTION),
                             color = tokens.accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -213,10 +217,12 @@ fun ShelfConfigDialog(
                 }
 
                 // Live rules (Include)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_INCLUDE_INPUT),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = "LIVE RULES (INCLUDE)",
-                        modifier = Modifier.tourTarget(TourTargetId.SHELF_INCLUDE_INPUT),
                         color = tokens.accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -277,10 +283,12 @@ fun ShelfConfigDialog(
                 }
 
                 // Hide (Exclude)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_EXCLUDE_INPUT),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = "HIDE (EXCLUDE)",
-                    modifier = Modifier.tourTarget(TourTargetId.SHELF_EXCLUDE_INPUT),
                         color = tokens.timerActive,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -302,10 +310,12 @@ fun ShelfConfigDialog(
                 }
 
                 // Sort order
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_SORT_ORDER),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = "SORT ORDER",
-                    modifier = Modifier.tourTarget(TourTargetId.SHELF_SORT_ORDER),
                         color = tokens.textSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
