@@ -1,6 +1,6 @@
 /*
  * FILE MAP
- * - SharedIntakeSheet: 4-bucket wispy intake triage sheet (Grocery, Recipes, Planning, Brain Data)
+ * - SharedIntakeSheet: 4-bucket wispy intake triage dialog (Grocery, Recipes, Planning, Brain Data)
  *   powered by SharedIntakeClassifier with zero-AI local pre-fill and one-tap confirm.
  */
 package com.local.recipebook.ui.shared
@@ -22,7 +22,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -52,6 +51,10 @@ fun SharedIntakeSheet(
     onSaveCustomSubstitution: (ingredient: String, replacement: String) -> Unit
 ) {
     val tokens = LocalThemeTokens.current
+    val chrome = LocalOverlayChrome.current
+    val cardRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
+    val rowRadius = (chrome.cornerRadiusDp * 0.55f).coerceIn(4f, 16f).dp
+    val chipRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
     val context = LocalContext.current
 
     val classification = remember(payload) { SharedIntakeClassifier.classify(payload) }
@@ -149,8 +152,8 @@ fun SharedIntakeSheet(
             // Compact Preview
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = tokens.surfaceElevated.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(cardRadius),
+                color = tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
                 border = BorderStroke(0.75.dp, tokens.border.copy(alpha = 0.55f))
             ) {
                 Row(
@@ -165,13 +168,13 @@ fun SharedIntakeSheet(
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(52.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(chipRadius))
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(chipRadius))
                                 .background(tokens.accent.copy(alpha = 0.14f)),
                             contentAlignment = Alignment.Center
                         ) {
@@ -242,16 +245,16 @@ fun SharedIntakeSheet(
                             if (groceryItems.isEmpty()) {
                                 Text(
                                     text = if (payload is SharedIntakePayload.Images) {
-                                        "Image grocery OCR is ready to hand off via Scan Recipe, or switch to Recipes."
+                                        "We can't read grocery items from photos here yet—tap Recipes to scan the photo instead."
                                     } else {
-                                        "No list items detected."
+                                        "No grocery items found."
                                     },
                                     color = tokens.textSecondary,
                                     fontSize = 13.sp
                                 )
                             } else {
                                 Text(
-                                    text = "Uncheck anything you don't want on your Running List:",
+                                    text = "Uncheck anything you don't want on your list:",
                                     color = tokens.textSecondary,
                                     fontSize = 12.sp
                                 )
@@ -261,7 +264,7 @@ fun SharedIntakeSheet(
                                 ) {
                                     items(groceryItems, key = { it.id }) { item ->
                                         Surface(
-                                            shape = RoundedCornerShape(10.dp),
+                                            shape = RoundedCornerShape(rowRadius),
                                             color = tokens.surfaceElevated.copy(alpha = 0.5f),
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -295,7 +298,7 @@ fun SharedIntakeSheet(
                             }
                             val selectedCount = groceryItems.count { it.checked }
                             WispyPrimaryButton(
-                                text = if (selectedCount > 0) "Add $selectedCount item(s) to Running List" else "Done",
+                                text = if (selectedCount > 0) "Add $selectedCount item${if (selectedCount == 1) "" else "s"} to list" else "Done",
                                 onClick = {
                                     onAddGroceries(groceryItems.filter { it.checked })
                                     onDismiss()
@@ -314,16 +317,16 @@ fun SharedIntakeSheet(
                                 is SharedIntakePayload.Text -> {
                                     Text(
                                         text = if (classification.isUrl) {
-                                            "Fetch this web page and open it as an editable recipe draft."
+                                            "Open this web page as a draft recipe you can edit."
                                         } else {
-                                            "Parse this text locally and open it in the recipe editor."
+                                            "Turn this text into a draft recipe you can edit."
                                         },
                                         color = tokens.textSecondary,
                                         fontSize = 13.sp
                                     )
                                     Spacer(Modifier.weight(1f))
                                     WispyPrimaryButton(
-                                        text = if (classification.isUrl) "Import Web Recipe" else "Parse as New Recipe",
+                                        text = if (classification.isUrl) "Import web recipe" else "Turn into a recipe",
                                         onClick = {
                                             onImportRecipeText(payload.text)
                                             onDismiss()
@@ -340,7 +343,7 @@ fun SharedIntakeSheet(
                                             fontSize = 13.sp
                                         )
                                         WispyPrimaryButton(
-                                            text = if (payload.uris.size > 1) "Scan ${payload.uris.size} Pages as Recipe" else "Scan Photo as Recipe",
+                                            text = if (payload.uris.size > 1) "Scan ${payload.uris.size} pages as a recipe" else "Scan photo as a recipe",
                                             onClick = {
                                                 onImportRecipeImages(payload.uris)
                                                 onDismiss()
@@ -349,7 +352,7 @@ fun SharedIntakeSheet(
                                         )
                                         if (payload.uris.size == 1 && recipes.isNotEmpty()) {
                                             WispyGhostButton(
-                                                text = "Attach as Cover Photo to Existing Recipe",
+                                                text = "Use as cover photo for an existing recipe",
                                                 onClick = { showCoverPicker = true },
                                                 modifier = Modifier.fillMaxWidth()
                                             )
@@ -362,7 +365,7 @@ fun SharedIntakeSheet(
                                         ) {
                                             items(recipes, key = { it.id }) { rec ->
                                                 Surface(
-                                                    shape = RoundedCornerShape(10.dp),
+                                                    shape = RoundedCornerShape(rowRadius),
                                                     color = tokens.surfaceElevated.copy(alpha = 0.55f),
                                                     modifier = Modifier
                                                         .fillMaxWidth()
@@ -402,12 +405,12 @@ fun SharedIntakeSheet(
                             modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text("Pin to a day on your Meal Plan:", color = tokens.textSecondary, fontSize = 12.sp)
+                            Text("Add to a day on your meal plan:", color = tokens.textSecondary, fontSize = 12.sp)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(days) { day ->
                                     val selected = day == selectedDay
                                     Surface(
-                                        shape = RoundedCornerShape(8.dp),
+                                        shape = RoundedCornerShape(chipRadius),
                                         color = if (selected) tokens.accent.copy(alpha = 0.2f) else tokens.surfaceElevated.copy(alpha = 0.45f),
                                         border = BorderStroke(0.75.dp, if (selected) tokens.accent else tokens.border.copy(alpha = 0.4f)),
                                         modifier = Modifier.clickable { selectedDay = day }
@@ -431,7 +434,7 @@ fun SharedIntakeSheet(
                             )
                             Spacer(Modifier.weight(1f))
                             WispyPrimaryButton(
-                                text = "Save to $selectedDay Plan",
+                                text = "Save to $selectedDay",
                                 onClick = {
                                     onSavePlanNote(selectedDay, planNote.trim())
                                     onDismiss()
@@ -447,7 +450,7 @@ fun SharedIntakeSheet(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (classification.suggestedSub != null || (subIngredient.isNotBlank() && subReplacement.isNotBlank())) {
-                                Text("Save as Custom Substitution:", color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Save as a swap:", color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 OutlinedTextField(
                                     value = subIngredient,
                                     onValueChange = { subIngredient = it },
@@ -458,12 +461,12 @@ fun SharedIntakeSheet(
                                 OutlinedTextField(
                                     value = subReplacement,
                                     onValueChange = { subReplacement = it },
-                                    label = { Text("Replacement") },
+                                    label = { Text("Use instead") },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 WispyPrimaryButton(
-                                    text = "Save Substitution",
+                                    text = "Save swap",
                                     onClick = {
                                         if (subIngredient.isNotBlank() && subReplacement.isNotBlank()) {
                                             onSaveCustomSubstitution(subIngredient.trim(), subReplacement.trim())
@@ -475,7 +478,7 @@ fun SharedIntakeSheet(
                                 WispyHairlineDivider()
                             }
 
-                            Text("Or attach as a Recipe Note:", color = tokens.textSecondary, fontSize = 12.sp)
+                            Text("Or save as a recipe note:", color = tokens.textSecondary, fontSize = 12.sp)
                             OutlinedTextField(
                                 value = noteText,
                                 onValueChange = { noteText = it },
@@ -488,7 +491,7 @@ fun SharedIntakeSheet(
                                     items(recipes.take(12), key = { it.id }) { rec ->
                                         val selected = rec.id == selectedNoteRecipeId
                                         Surface(
-                                            shape = RoundedCornerShape(8.dp),
+                                            shape = RoundedCornerShape(chipRadius),
                                             color = if (selected) tokens.accent.copy(alpha = 0.2f) else tokens.surfaceElevated.copy(alpha = 0.45f),
                                             border = BorderStroke(0.75.dp, if (selected) tokens.accent else tokens.border.copy(alpha = 0.4f)),
                                             modifier = Modifier.clickable { selectedNoteRecipeId = rec.id }
@@ -507,7 +510,7 @@ fun SharedIntakeSheet(
                             }
                             Spacer(Modifier.weight(1f))
                             WispyPrimaryButton(
-                                text = "Attach Note to Recipe",
+                                text = "Attach note to recipe",
                                 onClick = {
                                     val targetId = selectedNoteRecipeId
                                     if (targetId != null && noteText.isNotBlank()) {

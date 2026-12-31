@@ -18,9 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
 import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.WispyGhostButton
+import com.local.recipebook.ui.shared.WispyHairlineDivider
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 
 private val QUICK_EXCLUDE_ALLERGENS = listOf(
     "\$peanuts",
@@ -47,10 +52,17 @@ fun FilterBottomSheet(
     onFavoritesOnlyChange: (Boolean) -> Unit,
     onResetAll: () -> Unit,
     onPinAsShelf: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    brand: BrandSkin = BrandSkin()
 ) {
     val tokens = LocalThemeTokens.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val chrome = LocalOverlayChrome.current
+    val inputRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
+    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
+    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+    val pillBorder = if (borderAlpha > 0f) {
+        BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f)))
+    } else null
 
     val includeTokens = remember(includeQuery) { LibraryFilterEngine.parseTokens(includeQuery) }
     val excludeTokens = remember(excludeQuery) { LibraryFilterEngine.parseTokens(excludeQuery) }
@@ -59,18 +71,16 @@ fun FilterBottomSheet(
     var showBrowseTags by remember { mutableStateOf(false) }
     var showBrowseCollections by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = tokens.surface,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = tokens.border) }
+    BrandedOverlayFrame(
+        brand = brand,
+        heightFraction = 0.86f,
+        onDismiss = onDismiss
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 28.dp),
+                .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header
@@ -80,29 +90,25 @@ fun FilterBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Refine Recipes",
+                    text = "Filter recipes",
                     color = tokens.textPrimary,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (hasActiveFilters) {
-                        TextButton(onClick = onResetAll) {
-                            Text(
-                                text = "Reset",
-                                color = tokens.textSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                        WispyGhostButton(
+                            text = "Reset",
+                            onClick = onResetAll
+                        )
                     }
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close filter sheet",
+                            contentDescription = "Close filters",
                             tint = tokens.textSecondary
                         )
                     }
@@ -121,19 +127,19 @@ fun FilterBottomSheet(
                             modifier = Modifier.size(16.dp)
                         )
                     },
-                    label = { Text("Favorites Only", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                    label = { Text("Favorites only", fontSize = 12.sp, fontWeight = FontWeight.Medium) }
                 )
             }
 
-            HorizontalDivider(color = tokens.border)
+            WispyHairlineDivider()
 
-            // --- SHOW ONLY (Include) ---
+            // --- Show only ---
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "SHOW ONLY (Include)",
+                    text = "Show only",
                     color = tokens.accent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
                 OutlinedTextField(
                     value = includeQuery,
@@ -151,14 +157,14 @@ fun FilterBottomSheet(
                             IconButton(onClick = { onIncludeQueryChange("") }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear include filter",
+                                    contentDescription = "Clear filter",
                                     tint = tokens.textSecondary
                                 )
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(inputRadius)
                 )
 
                 // 1-tap prefix helper pills
@@ -182,9 +188,9 @@ fun FilterBottomSheet(
                                 }
                                 onIncludeQueryChange(next)
                             },
-                            shape = RoundedCornerShape(8.dp),
-                            color = tokens.surfaceElevated,
-                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
+                            shape = RoundedCornerShape(pillRadius),
+                            color = tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
+                            border = pillBorder
                         ) {
                             Text(
                                 text = "${sigil.prefix} ${sigil.label}",
@@ -234,14 +240,14 @@ fun FilterBottomSheet(
                         FilterChip(
                             selected = showBrowseTags,
                             onClick = { showBrowseTags = !showBrowseTags },
-                            label = { Text("# Tags (${availableTags.size})", fontSize = 11.sp) }
+                            label = { Text("# Tags ${availableTags.size}", fontSize = 11.sp) }
                         )
                     }
                     if (availableCategories.isNotEmpty()) {
                         FilterChip(
                             selected = showBrowseCollections,
                             onClick = { showBrowseCollections = !showBrowseCollections },
-                            label = { Text("& Collections (${availableCategories.size})", fontSize = 11.sp) }
+                            label = { Text("& Collections ${availableCategories.size}", fontSize = 11.sp) }
                         )
                     }
                 }
@@ -301,15 +307,15 @@ fun FilterBottomSheet(
                 }
             }
 
-            HorizontalDivider(color = tokens.border)
+            WispyHairlineDivider()
 
-            // --- HIDE (Exclude) ---
+            // --- Hide recipes with ---
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "HIDE RECIPES WITH (Exclude)",
+                    text = "Hide recipes with",
                     color = tokens.timerActive,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
                 )
                 OutlinedTextField(
                     value = excludeQuery,
@@ -327,21 +333,21 @@ fun FilterBottomSheet(
                             IconButton(onClick = { onExcludeQueryChange("") }) {
                                 Icon(
                                     imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear exclude filter",
+                                    contentDescription = "Clear hidden filter",
                                     tint = tokens.textSecondary
                                 )
                             }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(inputRadius)
                 )
 
                 Text(
-                    text = "Quick hide allergens:",
+                    text = "Quick hide allergens",
                     color = tokens.textSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -385,7 +391,7 @@ fun FilterBottomSheet(
                                 trailingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove excluded ${token.displayLabel}",
+                                        contentDescription = "Remove hidden ${token.displayLabel}",
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -400,43 +406,21 @@ fun FilterBottomSheet(
             // Footer Actions
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 if (hasActiveFilters) {
-                    OutlinedButton(
-                        onClick = onPinAsShelf,
-                        modifier = Modifier.height(46.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.BookmarkAdd,
-                            contentDescription = "Pin as Shelf",
-                            tint = tokens.accent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Pin Shelf",
-                            color = tokens.accent,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-                ) {
-                    Text(
-                        text = "Show $matchingRecipeCount Matching Recipe${if (matchingRecipeCount == 1) "" else "s"}",
-                        color = tokens.background,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                    WispyGhostButton(
+                        text = "Save as shelf",
+                        onClick = onPinAsShelf
                     )
                 }
+
+                WispyPrimaryButton(
+                    text = "Show $matchingRecipeCount recipe${if (matchingRecipeCount == 1) "" else "s"}",
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
