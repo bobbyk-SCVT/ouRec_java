@@ -480,6 +480,14 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 onImportParsedRecipe = appState::openParsedRecipeDraft,
                                 onImportRecipeBundle = appState::importRecipeBundle,
                                 onImportPackBundle = appState::importPackBundle,
+                                onSmartImport = {
+                                    val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                                    val clipText = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim().orEmpty()
+                                    appState.pendingSharedIntake = com.local.recipebook.core.intake.SharedIntakePayload.Text(
+                                        text = clipText.ifBlank { "" },
+                                        sourceHint = if (clipText.isNotBlank()) "Clipboard" else "Smart Import"
+                                    )
+                                },
                                 openAddHubTrigger = appState.openAddHubTrigger,
                                 tourNewShelfDialogTrigger = appState.tourNewShelfDialogTrigger,
                                 tourDismissShelfDialogTrigger = appState.tourDismissShelfDialogTrigger,
@@ -992,6 +1000,82 @@ fun AppNavigation(appState: RecipeBookAppState) {
                 )
             }
         }
+    }
+
+    // Unified 4-bucket Smart Import triage sheet (M2-M5)
+    appState.pendingSharedIntake?.let { intakePayload ->
+        BackHandler { appState.pendingSharedIntake = null }
+        com.local.recipebook.ui.shared.SharedIntakeSheet(
+            payload = intakePayload,
+            brand = appState.brand,
+            recipes = appState.recipes,
+            onDismiss = { appState.pendingSharedIntake = null },
+            onAddGroceries = { candidates ->
+                val existingNames = appState.ongoingGroceryItems.map { it.name.lowercase() }.toSet()
+                val newItems = candidates
+                    .filter { it.cleanName.lowercase() !in existingNames }
+                    .distinctBy { it.cleanName.lowercase() }
+                    .map { c ->
+                        com.local.recipebook.data.storage.OngoingGroceryItem(
+                            id = java.util.UUID.randomUUID().toString(),
+                            name = c.cleanName,
+                            category = c.aisle.displayName
+                        )
+                    }
+                if (newItems.isNotEmpty()) {
+                    appState.updateOngoingGroceryItems(appState.ongoingGroceryItems + newItems)
+                }
+            },
+            onImportRecipeText = { rawText ->
+                scope.launch { appState.handleIncomingSharedText(context, rawText) }
+            },
+            onImportRecipeImages = { uris ->
+                scope.launch {
+                    val first = uris.firstOrNull() ?: return@launch
+                    appState.handleIncomingSharedImage(context, first)
+                }
+            },
+            onAttachCoverPhoto = { recipeId, imageUri ->
+                val copied = com.local.recipebook.core.intake.IntakeUriCopier.copyToInternalCache(context, imageUri, "covers")
+                if (copied != null) {
+                    val target = appState.recipes.firstOrNull { it.id == recipeId }
+                    if (target != null) {
+                        appState.saveRecipe(target.copy(imagePath = copied.absolutePath))
+                    }
+                }
+            },
+            onSavePlanNote = { dayLabel, noteText ->
+                val key = dayLabel.lowercase()
+                val current = appState.weeklyMealPlan[key].orEmpty()
+                if (noteText.isNotBlank() && noteText !in current) {
+                    appState.updateMealPlan(appState.weeklyMealPlan + (key to (current + noteText)))
+                }
+            },
+            onSaveRecipeNote = { recipeId, text ->
+                val target = appState.recipes.firstOrNull { it.id == recipeId }
+                if (target != null) {
+                    val today = java.time.LocalDate.now().toString()
+                    val newNote = com.local.recipebook.data.schema.RecipeNote(
+                        id = java.util.UUID.randomUUID().toString(),
+                        type = "tip",
+                        date = today,
+                        text = text
+                    )
+                    appState.updateRecipeNotes(recipeId, target.notes + newNote)
+                }
+            },
+            onSaveCustomSubstitution = { ingredient, replacement ->
+                val existing = localStore.loadCustomSubstitutions()
+                val updated = listOf(
+                    com.local.recipebook.data.storage.CustomSubstitution(
+                        ingredient = ingredient,
+                        replacement = replacement
+                    )
+                ) + existing
+                localStore.saveCustomSubstitutions(updated)
+                customSubstitutions = updated
+            }
+        )
     }
 
     // Branded fixed dialog for Theme & Appearance + Guided Tours hub

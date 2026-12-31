@@ -52,15 +52,16 @@ class MainActivity : ComponentActivity() {
                 when (payload) {
                     is IncomingAppPayload.SharedText -> {
                         val cleaned = RecipeIntakePipeline.stripBom(payload.text).trim()
-                        when (RecipeIntakePipeline.sniffText(cleaned)) {
-                            IntakeKind.EMPTY -> Unit
-                            IntakeKind.JSON_PAYLOAD,
-                            IntakeKind.XML_PAYLOAD,
-                            IntakeKind.PLAIN_TEXT_FALLBACK,
-                            IntakeKind.ZIP_ARCHIVE -> appState.handleIncomingSharedText(applicationContext, cleaned)
+                        if (cleaned.isNotEmpty()) {
+                            appState.pendingSharedIntake = com.local.recipebook.core.intake.SharedIntakePayload.Text(cleaned)
                         }
                     }
-                    is IncomingAppPayload.SharedImage -> appState.handleIncomingSharedImage(applicationContext, payload.uri)
+                    is IncomingAppPayload.SharedImage -> {
+                        appState.pendingSharedIntake = com.local.recipebook.core.intake.SharedIntakePayload.Images(listOf(payload.uri))
+                    }
+                    is IncomingAppPayload.SharedImages -> {
+                        appState.pendingSharedIntake = com.local.recipebook.core.intake.SharedIntakePayload.Images(payload.uris)
+                    }
                     is IncomingAppPayload.RecipeBundle -> appState.handleIncomingBundle(applicationContext, payload.uri)
                     is IncomingAppPayload.GroceryItems -> {
                         val existingNames = appState.ongoingGroceryItems.map { it.name.lowercase() }.toSet()

@@ -7,6 +7,7 @@ import android.os.Build
 sealed interface IncomingAppPayload {
     data class SharedText(val text: String) : IncomingAppPayload
     data class SharedImage(val uri: Uri) : IncomingAppPayload
+    data class SharedImages(val uris: List<Uri>) : IncomingAppPayload
     data class RecipeBundle(val uri: Uri) : IncomingAppPayload
     data class GroceryItems(val items: List<String>) : IncomingAppPayload
 }
@@ -19,6 +20,13 @@ object AppIntentRouter {
     fun parse(intent: Intent?): IncomingAppPayload? {
         val action = intent?.action ?: return null
         return when (action) {
+            Intent.ACTION_PROCESS_TEXT -> {
+                val selected = intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)
+                    ?.toString()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: return null
+                IncomingAppPayload.SharedText(selected)
+            }
             Intent.ACTION_SEND -> {
                 val mime = intent.type.orEmpty()
                 when {
@@ -35,6 +43,14 @@ object AppIntentRouter {
                     else -> {
                         extractStreamUri(intent)?.let { IncomingAppPayload.RecipeBundle(it) }
                     }
+                }
+            }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val uris = extractStreamUriList(intent)
+                when {
+                    uris.isEmpty() -> null
+                    uris.size == 1 -> IncomingAppPayload.SharedImage(uris.first())
+                    else -> IncomingAppPayload.SharedImages(uris)
                 }
             }
             Intent.ACTION_VIEW -> {
@@ -77,6 +93,15 @@ object AppIntentRouter {
             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
         } else {
             intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractStreamUriList(intent: Intent): List<Uri> {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        } else {
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
         }
     }
 }

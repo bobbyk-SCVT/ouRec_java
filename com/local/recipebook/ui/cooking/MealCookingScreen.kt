@@ -45,6 +45,7 @@ import com.local.recipebook.data.schema.MealTimelineStep
 import com.local.recipebook.data.schema.ProcedureStep
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.domain.devices.KitchenDeviceHub
+import com.local.recipebook.domain.devices.KitchenVoiceCommand
 import com.local.recipebook.domain.ingest.IngredientLineParser
 import com.local.recipebook.domain.math.IngredientDensity
 import com.local.recipebook.domain.meal.MealTimelineBuilder
@@ -177,6 +178,33 @@ fun MealCookingScreen(
     LaunchedEffect(timelineSteps.size) {
         if (timelineSteps.isNotEmpty() && activeStepIndex > timelineSteps.lastIndex) {
             activeStepIndex = timelineSteps.lastIndex
+        }
+    }
+
+    LaunchedEffect(deviceHub, timelineSteps.size) {
+        deviceHub.voiceCommands.collect { cmd ->
+            if (timelineSteps.isEmpty()) return@collect
+            when (cmd) {
+                KitchenVoiceCommand.NEXT_STEP -> {
+                    if (activeStepIndex < timelineSteps.lastIndex) {
+                        activeStepIndex += 1
+                    }
+                }
+                KitchenVoiceCommand.PREV_STEP -> {
+                    if (activeStepIndex > 0) {
+                        activeStepIndex -= 1
+                    }
+                }
+                KitchenVoiceCommand.READ_STEP -> {
+                    val step = timelineSteps.getOrNull(activeStepIndex.coerceIn(0, timelineSteps.lastIndex))
+                    if (step != null) {
+                        deviceHub.stopSpeaking()
+                        deviceHub.broadcastMessage(step.instruction, forceVoice = true)
+                    }
+                }
+                KitchenVoiceCommand.STOP_SPEECH -> deviceHub.stopSpeaking()
+                else -> Unit
+            }
         }
     }
 

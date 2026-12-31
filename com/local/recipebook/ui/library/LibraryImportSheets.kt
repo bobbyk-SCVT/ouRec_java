@@ -54,7 +54,8 @@ fun ImportActionSheet(
     onCreateBlank: () -> Unit,
     onCopyExisting: () -> Unit,
     onImportBundleFile: () -> Unit,
-    onScanQrGallery: () -> Unit
+    onScanQrGallery: () -> Unit,
+    onSmartImport: () -> Unit = {}
 ) {
     val tokens = LocalThemeTokens.current
     BrandedOverlayFrame(
@@ -101,6 +102,12 @@ fun ImportActionSheet(
                 text = "Scan with Camera",
                 onClick = onCameraScan,
                 modifier = Modifier.fillMaxWidth().height(50.dp)
+            )
+
+            WispyGhostButton(
+                text = "Smart Import (Paste / Autosort)",
+                onClick = onSmartImport,
+                modifier = Modifier.fillMaxWidth().height(46.dp)
             )
 
             WispyGhostButton(

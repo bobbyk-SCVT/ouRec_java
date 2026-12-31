@@ -134,7 +134,7 @@ data class ConnectedKitchenState(
     val selectedVoiceName: String = "",
     // Hands-Free Voice Control (Vosk Offline)
     val handsFreeEnabled: Boolean = false,
-    val wakeWord: String = "hey kitchen",
+    val wakeWord: String = "",
     val isListeningForCommands: Boolean = false,
     val lastHeardPhrase: String = "",
     val lastCommandResult: String = "Idle",
@@ -195,6 +195,9 @@ class KitchenDeviceHub(context: Context) {
 
     private val _voiceCommands = MutableSharedFlow<KitchenVoiceCommand>(extraBufferCapacity = 8)
     val voiceCommands: SharedFlow<KitchenVoiceCommand> = _voiceCommands.asSharedFlow()
+
+    private val _voiceSearchQueries = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val voiceSearchQueries: SharedFlow<String> = _voiceSearchQueries.asSharedFlow()
 
     private var timerTickerJob: Job? = null
     private var scanTimeoutJob: Job? = null
@@ -539,7 +542,7 @@ class KitchenDeviceHub(context: Context) {
             voiceBroadcastEnabled = prefs.getBoolean("voice_broadcast_enabled", true),
             selectedVoiceName = prefs.getString("selected_android_voice", "").orEmpty(),
             handsFreeEnabled = prefs.getBoolean("hands_free_enabled", false),
-            wakeWord = prefs.getString("hf_wake_word", "hey kitchen").orEmpty(),
+            wakeWord = prefs.getString("hf_wake_word", "").orEmpty(),
             autoReadAfterStepChange = prefs.getBoolean("hf_auto_read", true),
             cmdNextStep = prefs.getString("hf_cmd_next", "next, next step, forward").orEmpty(),
             cmdPrevStep = prefs.getString("hf_cmd_prev", "back, previous, previous step").orEmpty(),
@@ -687,35 +690,52 @@ class KitchenDeviceHub(context: Context) {
                     lastCommandResult = "Listening silently..."
                 )
             }
+            fun handleTranscript(hypothesis: String?) {
+                val text = runCatching {
+                    JSONObject(hypothesis.orEmpty()).optString("text", "")
+                }.getOrDefault("").trim()
+                if (text.isBlank()) return
+
+                val lower = text.lowercase()
+                val searchQuery = when {
+                    lower.startsWith("search for ") -> text.substring(11).trim()
+                    lower.startsWith("search ") -> text.substring(7).trim()
+                    lower.startsWith("find ") -> text.substring(5).trim()
+                    else -> null
+                }
+                val matched = if (searchQuery == null) matchVoiceCommand(text, _state.value) else null
+
+                _state.update {
+                    it.copy(
+                        lastHeardPhrase = text,
+                        lastCommandResult = when {
+                            !searchQuery.isNullOrBlank() -> "Search: \"$searchQuery\""
+                            matched != null -> "Matched: ${matched.label}"
+                            else -> "Heard: \"$text\""
+                        }
+                    )
+                }
+                if (!searchQuery.isNullOrBlank()) {
+                    _voiceSearchQueries.tryEmit(searchQuery)
+                } else if (matched != null) {
+                    _voiceCommands.tryEmit(matched)
+                }
+                if (isSingleTestListen) {
+                    isSingleTestListen = false
+                    stopHandsFreeListening()
+                }
+            }
+
             service.startListening(object : VoskRecognitionListener {
                 override fun onPartialResult(hypothesis: String?) = Unit
 
                 override fun onResult(hypothesis: String?) {
-                    val text = runCatching {
-                        JSONObject(hypothesis.orEmpty()).optString("text", "")
-                    }.getOrDefault("").trim()
-                    if (text.isBlank()) return
-
-                    val matched = matchVoiceCommand(text, _state.value)
-                    _state.update {
-                        it.copy(
-                            lastHeardPhrase = text,
-                            lastCommandResult = when {
-                                matched != null -> "Matched: ${matched.label}"
-                                else -> "Heard: \"$text\""
-                            }
-                        )
-                    }
-                    if (matched != null) {
-                        _voiceCommands.tryEmit(matched)
-                    }
-                    if (isSingleTestListen) {
-                        isSingleTestListen = false
-                        stopHandsFreeListening()
-                    }
+                    handleTranscript(hypothesis)
                 }
 
-                override fun onFinalResult(hypothesis: String?) = Unit
+                override fun onFinalResult(hypothesis: String?) {
+                    handleTranscript(hypothesis)
+                }
 
                 override fun onError(e: Exception?) {
                     _state.update {
@@ -724,9 +744,24 @@ class KitchenDeviceHub(context: Context) {
                             lastCommandResult = "Mic error: ${e?.message ?: "unknown"}"
                         )
                     }
+                    if (_state.value.handsFreeEnabled && hasRecordAudioPermission()) {
+                        mainHandler.postDelayed({
+                            if (_state.value.handsFreeEnabled && !_state.value.isSpeaking) {
+                                startVoskService()
+                            }
+                        }, 800L)
+                    }
                 }
 
-                override fun onTimeout() = Unit
+                override fun onTimeout() {
+                    if (_state.value.handsFreeEnabled && !_state.value.isSpeaking && hasRecordAudioPermission()) {
+                        mainHandler.postDelayed({
+                            if (_state.value.handsFreeEnabled && !_state.value.isSpeaking) {
+                                startVoskService()
+                            }
+                        }, 400L)
+                    }
+                }
             })
         }.onFailure { err ->
             _state.update {

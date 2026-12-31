@@ -119,6 +119,7 @@ class RecipeBookAppState(
     var returnToMealPlanner by mutableStateOf(false)
     var showMealsSheet by mutableStateOf(false)
     var showBrandSettingsSheet by mutableStateOf(false)
+    var pendingSharedIntake by mutableStateOf<com.local.recipebook.core.intake.SharedIntakePayload?>(null)
     var openAddHubTrigger by mutableStateOf(0)
     // Driven by GuidedTourOverlay during create_custom_shelf tour (tempStore only)
     var tourNewShelfDialogTrigger by mutableStateOf(0)
