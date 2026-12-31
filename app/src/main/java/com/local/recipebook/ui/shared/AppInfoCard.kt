@@ -29,9 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.local.recipebook.BuildConfig
 import com.local.recipebook.core.theme.LocalThemeTokens
-import com.local.recipebook.ui.shared.LocalOverlayChrome
-import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.domain.update.AppUpdateChecker
 import com.local.recipebook.domain.update.UpdateCheckResult
 import kotlinx.coroutines.delay
@@ -42,7 +41,7 @@ private const val CURRENT_RELEASE_ORG_NAME = "Shelburne Food Shelf"
 private const val CURRENT_RELEASE_ORG_URL = "https://www.shelburnefoodshelf.org"
 private const val PREVIEW_CHAR_LIMIT = 160
 
-private val RECENT_CHANGES = listOf(
+private val LEGACY_RECENT_CHANGES = listOf(
     "Grouped Theme & Appearance color scheme, 3-color customization, and surface/overlay style into a collapsible section and made App Info collapsible by default",
     "Renamed Fallback Cover Art to Branded Cover Art, normalized all Theme & Appearance card surfaces/borders, and put Recent Changes in a scrollable box (newest on top)",
     "Added a Guided Tours horizontal poster carousel in Theme & Appearance matching the main shelf cover-flow deck, complete with NEW pip badge, search bar with multi-word metadata filtering, Mark all complete, and Reset",
@@ -121,6 +120,14 @@ private val RECENT_CHANGES = listOf(
     "Added hunger-relief release naming & partner links",
     "Added remote auto-update checker via Google Drive - yes, you still get cookies.."
 )
+
+private val RECENT_CHANGES: List<String> by lazy {
+    val gitNotes = BuildConfig.RELEASE_NOTES
+        .lines()
+        .map { it.trim().removePrefix("- ").removePrefix("• ").trim() }
+        .filter { it.isNotBlank() }
+    (gitNotes + LEGACY_RECENT_CHANGES).distinct()
+}
 
 @Composable
 fun AppInfoCard(
@@ -220,255 +227,255 @@ fun AppInfoCard(
             }
 
             if (cardExpanded) {
-            Text(
-                text = "Last updated: $APP_LAST_UPDATED",
-                color = tokens.textSecondary,
-                fontSize = 12.sp
-            )
+                Text(
+                    text = "Last updated: $APP_LAST_UPDATED",
+                    color = tokens.textSecondary,
+                    fontSize = 12.sp
+                )
 
-            Text(
-                text = "Release dedicated to $CURRENT_RELEASE_ORG_NAME ↗",
-                color = tokens.accent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.clickable {
-                    AppUpdateChecker.openDownloadLink(context, CURRENT_RELEASE_ORG_URL)
-                }
-            )
+                Text(
+                    text = "Release dedicated to $CURRENT_RELEASE_ORG_NAME ↗",
+                    color = tokens.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.clickable {
+                        AppUpdateChecker.openDownloadLink(context, CURRENT_RELEASE_ORG_URL)
+                    }
+                )
 
-            // Update check status + progress bar
-            if (isChecking) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "Checking for updates...",
-                        color = tokens.accent,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp),
-                        color = tokens.accent,
-                        trackColor = tokens.border
-                    )
-                }
-            } else {
-                when (val res = checkResult) {
-                    is UpdateCheckResult.UpdateAvailable -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                text = "Update available: v${res.info.versionName} (build ${res.info.versionCode})",
-                                color = tokens.accent,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            if (res.info.orgUrl.isNotBlank()) {
+                // Update check status + progress bar
+                if (isChecking) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Checking for updates...",
+                            color = tokens.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp),
+                            color = tokens.accent,
+                            trackColor = tokens.border
+                        )
+                    }
+                } else {
+                    when (val res = checkResult) {
+                        is UpdateCheckResult.UpdateAvailable -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "Learn about ${res.info.orgName.ifBlank { "this release's partner" }} ↗",
+                                    text = "Update available: v${res.info.versionName} (build ${res.info.versionCode})",
                                     color = tokens.accent,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.clickable {
-                                        AppUpdateChecker.openDownloadLink(context, res.info.orgUrl)
-                                    }
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
-                            }
-                            Text(
-                                text = "Last checked: ${res.checkedAt}",
-                                color = tokens.textSecondary,
-                                fontSize = 10.sp
-                            )
-                            Button(
-                                enabled = !isLaunchingUpdate,
-                                onClick = {
-                                    isLaunchingUpdate = true
-                                    AppUpdateChecker.openDownloadLink(context, res.info.apkUrl)
-                                    scope.launch {
-                                        delay(12000)
-                                        isLaunchingUpdate = false
+                                if (res.info.orgUrl.isNotBlank()) {
+                                    Text(
+                                        text = "Learn about ${res.info.orgName.ifBlank { "this release's partner" }} ↗",
+                                        color = tokens.accent,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.clickable {
+                                            AppUpdateChecker.openDownloadLink(context, res.info.orgUrl)
+                                        }
+                                    )
+                                }
+                                Text(
+                                    text = "Last checked: ${res.checkedAt}",
+                                    color = tokens.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                                Button(
+                                    enabled = !isLaunchingUpdate,
+                                    onClick = {
+                                        isLaunchingUpdate = true
+                                        AppUpdateChecker.openDownloadLink(context, res.info.apkUrl)
+                                        scope.launch {
+                                            delay(12000)
+                                            isLaunchingUpdate = false
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(36.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
+                                ) {
+                                    if (isLaunchingUpdate) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(14.dp),
+                                            color = tokens.background,
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            "Opening installer...",
+                                            color = tokens.background,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    } else {
+                                        Text(
+                                            "Download v${res.info.versionName}",
+                                            color = tokens.background,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(36.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-                            ) {
+                                }
                                 if (isLaunchingUpdate) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(14.dp),
-                                        color = tokens.background,
-                                        strokeWidth = 2.dp
+                                    LinearProgressIndicator(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(3.dp),
+                                        color = tokens.accent,
+                                        trackColor = tokens.border
                                     )
-                                    Spacer(Modifier.width(8.dp))
                                     Text(
-                                        "Opening installer...",
-                                        color = tokens.background,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                } else {
-                                    Text(
-                                        "Download v${res.info.versionName}",
-                                        color = tokens.background,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
+                                        text = "Preparing download — your browser or installer will open in a moment.",
+                                        color = tokens.textSecondary,
+                                        fontSize = 10.sp
                                     )
                                 }
                             }
-                            if (isLaunchingUpdate) {
-                                LinearProgressIndicator(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(3.dp),
-                                    color = tokens.accent,
-                                    trackColor = tokens.border
+                        }
+
+                        is UpdateCheckResult.UpToDate -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "Up to date (v${res.currentVersionName})",
+                                    color = tokens.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Preparing download — your browser or installer will open in a moment.",
+                                    text = "Last checked: ${res.checkedAt}",
                                     color = tokens.textSecondary,
                                     fontSize = 10.sp
                                 )
                             }
                         }
-                    }
 
-                    is UpdateCheckResult.UpToDate -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Up to date (v${res.currentVersionName})",
-                                color = tokens.textPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Last checked: ${res.checkedAt}",
-                                color = tokens.textSecondary,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-
-                    is UpdateCheckResult.NotConfigured -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = "Update target URL not configured yet",
-                                color = tokens.textSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "Last checked: ${res.checkedAt}",
-                                color = tokens.textSecondary,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-
-                    is UpdateCheckResult.Error -> {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = res.message,
-                                color = tokens.timerActive,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "Last checked: ${res.checkedAt}",
-                                color = tokens.textSecondary,
-                                fontSize = 10.sp
-                            )
-                        }
-                    }
-
-                    null -> Unit
-                }
-            }
-
-            OutlinedButton(
-                onClick = { runCheck() },
-                enabled = !isChecking,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(34.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
-            ) {
-                Text(
-                    text = if (isChecking) "Checking..." else "Check for Updates",
-                    color = tokens.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            HorizontalDivider(color = tokens.border)
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = hasOverflow) { changesExpanded = !changesExpanded },
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "RECENT CHANGES",
-                        color = tokens.textSecondary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (hasOverflow) {
-                        Text(
-                            text = if (changesExpanded) "Show less" else "Show more",
-                            color = tokens.accent,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                if (changesExpanded) {
-                    val changesScroll = rememberScrollState()
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 220.dp),
-                        color = tokens.surface.copy(alpha = (LocalOverlayChrome.current.itemFillAlpha * 0.55f).coerceIn(0.12f, 0.72f)),
-                        shape = RoundedCornerShape(10.dp),
-                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) {
-                            BorderStroke(OverlayChrome.InnerBorderWidth, tokens.border.copy(alpha = 0.6f))
-                        } else null
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(changesScroll)
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            RECENT_CHANGES.forEach { change ->
+                        is UpdateCheckResult.NotConfigured -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "• $change",
-                                    color = tokens.textPrimary,
+                                    text = "Update target URL not configured yet",
+                                    color = tokens.textSecondary,
                                     fontSize = 12.sp,
-                                    lineHeight = 17.sp
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Last checked: ${res.checkedAt}",
+                                    color = tokens.textSecondary,
+                                    fontSize = 10.sp
                                 )
                             }
                         }
+
+                        is UpdateCheckResult.Error -> {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = res.message,
+                                    color = tokens.timerActive,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                Text(
+                                    text = "Last checked: ${res.checkedAt}",
+                                    color = tokens.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+
+                        null -> Unit
                     }
-                } else {
+                }
+
+                OutlinedButton(
+                    onClick = { runCheck() },
+                    enabled = !isChecking,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                ) {
                     Text(
-                        text = displayedChangesText,
-                        color = tokens.textPrimary,
+                        text = if (isChecking) "Checking..." else "Check for Updates",
+                        color = tokens.accent,
                         fontSize = 12.sp,
-                        lineHeight = 18.sp
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
-            }
+
+                HorizontalDivider(color = tokens.border)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = hasOverflow) { changesExpanded = !changesExpanded },
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "RECENT CHANGES",
+                            color = tokens.textSecondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (hasOverflow) {
+                            Text(
+                                text = if (changesExpanded) "Show less" else "Show more",
+                                color = tokens.accent,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    if (changesExpanded) {
+                        val changesScroll = rememberScrollState()
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp),
+                            color = tokens.surface.copy(alpha = (LocalOverlayChrome.current.itemFillAlpha * 0.55f).coerceIn(0.12f, 0.72f)),
+                            shape = RoundedCornerShape(10.dp),
+                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) {
+                                BorderStroke(OverlayChrome.InnerBorderWidth, tokens.border.copy(alpha = 0.6f))
+                            } else null
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(changesScroll)
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                RECENT_CHANGES.forEach { change ->
+                                    Text(
+                                        text = "• $change",
+                                        color = tokens.textPrimary,
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = displayedChangesText,
+                            color = tokens.textPrimary,
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
             }
         }
     }
