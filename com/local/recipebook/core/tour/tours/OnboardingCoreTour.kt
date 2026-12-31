@@ -9,19 +9,19 @@ import com.local.recipebook.core.tour.TourStep
 
 val onboardingCore = TourManifest(
     id = TourRegistry.ONBOARDING_ID,
-    version = 5,
+    version = 6,
     kind = TourKind.ONBOARDING,
     title = "Welcome to ouRecipes",
     summary = "An overview of smart shelves, multi-select bulk actions, the side rail, and private sharing.",
     category = "Getting Started",
     difficulty = "Basic",
-    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail", "layers", "multi select", "bulk"),
+    keywords = listOf("welcome", "intro", "overview", "onboarding", "start", "basics", "local", "privacy", "sharing", "export", "shelves", "rail", "layers", "multi select", "bulk", "voice"),
     steps = listOf(
         TourStep(
             id = "welcome_sandbox",
             targetId = null,
             title = "Welcome to your kitchen",
-            body = "ouRecipes is a local-first recipe book built around your pace. Your recipes stay on your device, and you decide how much structure—from simple cards to full meal plans and macros—you want turned on.",
+            body = "ouRecipes is a local-first recipe book built around your pace. Your recipes stay on your device, and you decide how much structure—from simple cards to full meal plans and macros—you want turned on. You can also say \"Next\", \"Back\", or \"Exit\" anytime if Hands-Free Mode is on.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
@@ -57,28 +57,28 @@ val onboardingCore = TourManifest(
             id = "ob_bulk_organize",
             targetId = TourTargetId.BULK_BAR_ORGANIZE,
             title = "Organize with collections, tags & meals",
-            body = "Tags aren't just labels—they're what power your smart shelves and search. When you tag a few recipes here (like #weeknight or #glutenfree), they automatically show up on matching shelves and stay easier to find later. You can also group them into Collections or multi-course Meals in one stop.",
+            body = "Go ahead and tap the label icon to try it out! Tags aren't just labels—they power your smart shelves and search (#tags, \$ingredients, %equipment, &collections, @meals). Add a tag like #weeknight or #glutenfree and matching shelves update automatically.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ob_bulk_favorite",
             targetId = TourTargetId.BULK_BAR_FAVORITE,
             title = "Mark your go-to favorites",
-            body = "Favoriting is your way of telling ouRecipes, \"I make this often and love it.\" It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes—so on a busy Tuesday, your best recipes rise right to the top.",
+            body = "Tap the heart to toggle favorites! Favoriting is your way of telling ouRecipes, \"I make this often and love it.\" It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes so your best recipes rise right to the top.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ob_bulk_rate",
             targetId = TourTargetId.BULK_BAR_RATE,
             title = "Rate selected (1–5 Stars)",
-            body = "Ratings help you remember how a dish actually turned out—great when you're comparing three chili recipes or sorting a shelf by Top Rated. Selecting several at once lets you score a whole batch in a single tap.",
+            body = "Tap the star to set a rating on this batch. Ratings help you remember how a dish actually turned out—great when you're comparing three chili recipes or sorting a shelf by Top Rated.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "ob_bulk_export",
             targetId = TourTargetId.BULK_BAR_EXPORT,
             title = "Export selected",
-            body = "Want to share a handful of family recipes with a friend, or save a printable cookbook PDF? Tap here to jump straight into Export with your selection ready to go—and remember, your private notes only leave your device if you choose to include them.",
+            body = "Tap the share icon to open Export! You can send a quick QR code, build a printable cookbook PDF, or export a portable recipe bundle—and your private notes stay local unless you toggle them on.",
             gesture = TourGesture.OBSERVE,
             dryRunToast = "Preview only: export bundle stayed local."
         ),
@@ -86,7 +86,7 @@ val onboardingCore = TourManifest(
             id = "ob_bulk_delete",
             targetId = TourTargetId.BULK_BAR_DELETE,
             title = "Delete selected items",
-            body = "If you ever want to clear out duplicates or old experiments, this removes everything you've highlighted. Don't worry about accidental taps—ouRecipes will always ask you to confirm before anything is deleted.",
+            body = "Go ahead—tap the trash icon if you're brave! It removes duplicates or old experiments, and don't worry about accidental taps: ouRecipes will always ask you to confirm before anything is deleted.",
             gesture = TourGesture.OBSERVE,
             dryRunToast = "Preview only: nothing was deleted."
         ),
@@ -101,16 +101,9 @@ val onboardingCore = TourManifest(
             id = "export_wall",
             targetId = null,
             title = "Private, local-first sharing",
-            body = "When you export a recipe or cookbook PDF, your personal notes stay private unless you choose to include them, and your chosen brand skin comes along for the ride.",
+            body = "Whenever you share via QR code, printable PDF, or recipe bundle, your personal notes stay private unless you choose to include them, and your chosen brand skin comes along for the ride.",
             gesture = TourGesture.OBSERVE,
             dryRunToast = "Preview only: export bundle stayed local."
-        ),
-        TourStep(
-            id = "tour_done",
-            targetId = null,
-            title = "You're ready to cook",
-            body = "Whenever you'd like to explore deeper—including the dedicated Side Rail and Custom Shelves walkthroughs—open the rail, tap Settings, and expand Guided Tours.",
-            gesture = TourGesture.OBSERVE
         )
     )
 )
