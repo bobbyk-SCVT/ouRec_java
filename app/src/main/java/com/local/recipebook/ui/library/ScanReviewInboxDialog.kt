@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.data.storage.ScanQueueItem
 import com.local.recipebook.data.storage.ScanQueueStatus
@@ -69,7 +71,7 @@ fun ScanReviewInboxDialog(
                 .fillMaxHeight(0.86f),
             shape = RoundedCornerShape(20.dp),
             color = tokens.surface,
-            border = BorderStroke(1.dp, tokens.border)
+            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
         ) {
             Column(
                 modifier = Modifier

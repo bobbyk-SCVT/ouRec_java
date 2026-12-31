@@ -4,8 +4,14 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -24,17 +30,24 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.domain.update.AppUpdateChecker
 import com.local.recipebook.domain.update.UpdateCheckResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private const val APP_LAST_UPDATED = "Dec 29, 2026"
+private const val APP_LAST_UPDATED = "Dec 30, 2026"
 private const val CURRENT_RELEASE_ORG_NAME = "Shelburne Food Shelf"
 private const val CURRENT_RELEASE_ORG_URL = "https://www.shelburnefoodshelf.org"
 private const val PREVIEW_CHAR_LIMIT = 160
 
 private val RECENT_CHANGES = listOf(
+    "Grouped Theme & Appearance color scheme, 3-color customization, and surface/overlay style into a collapsible section and made App Info collapsible by default",
+    "Renamed Fallback Cover Art to Branded Cover Art, normalized all Theme & Appearance card surfaces/borders, and put Recent Changes in a scrollable box (newest on top)",
+    "Added a Guided Tours horizontal poster carousel in Theme & Appearance matching the main shelf cover-flow deck, complete with NEW pip badge, search bar with multi-word metadata filtering, Mark all complete, and Reset",
+    "Launching a tour from the Guided Tours carousel now returns to the carousel on finish or exit, and moving on or exiting stops spoken TTS immediately",
+    "Added a Close (X) button to the Theme & Appearance dialog header for quick dismissal",
     "Reordered PulloutActionTab bottom-to-top to + Import, Cart, Calendar, Export, Utility, Sound, and Layers, and scaled up +, Cart, and Calendar for clearer thumb-zone hierarchy",
     "Updated ShelfConfigDialog to embrace mixed-stream shelves with an inline \"On This Shelf\" pinned chip strip and tabbed Pin picker (Collections, Meals, Recipes) while removing the legacy Items ↔ Collections toggle",
     "Added a unified OrganizeModalSheet with a single scrolling Applied strip, omni-input, prefix toggles (+, &, @, #), and live unified hint row replacing separate bulk shelf/meal/collection/tag dialogs",
@@ -124,6 +137,7 @@ fun AppInfoCard(
     var isChecking by remember { mutableStateOf(false) }
     var isLaunchingUpdate by remember { mutableStateOf(false) }
     var checkResult by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var cardExpanded by remember { mutableStateOf(false) }
     var changesExpanded by remember { mutableStateOf(false) }
 
     // Automatically reset the "Opening installer..." spinner once the browser/installer takes focus
@@ -165,7 +179,7 @@ fun AppInfoCard(
         modifier = modifier.fillMaxWidth(),
         color = tokens.surfaceElevated,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, tokens.border)
+        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     ) {
         Column(
             modifier = Modifier
@@ -174,7 +188,9 @@ fun AppInfoCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { cardExpanded = !cardExpanded },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -184,14 +200,26 @@ fun AppInfoCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text(
-                    text = "v$installedVersionName (build $installedVersionCode)",
-                    color = tokens.textPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "v$installedVersionName (build $installedVersionCode)",
+                        color = tokens.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Icon(
+                        imageVector = if (cardExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (cardExpanded) "Collapse app info" else "Expand app info",
+                        tint = tokens.textSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
+            if (cardExpanded) {
             Text(
                 text = "Last updated: $APP_LAST_UPDATED",
                 color = tokens.textSecondary,
@@ -403,12 +431,44 @@ fun AppInfoCard(
                     }
                 }
 
-                Text(
-                    text = displayedChangesText,
-                    color = tokens.textPrimary,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp
-                )
+                if (changesExpanded) {
+                    val changesScroll = rememberScrollState()
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp),
+                        color = tokens.surface.copy(alpha = (LocalOverlayChrome.current.itemFillAlpha * 0.55f).coerceIn(0.12f, 0.72f)),
+                        shape = RoundedCornerShape(10.dp),
+                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) {
+                            BorderStroke(OverlayChrome.InnerBorderWidth, tokens.border.copy(alpha = 0.6f))
+                        } else null
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(changesScroll)
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            RECENT_CHANGES.forEach { change ->
+                                Text(
+                                    text = "• $change",
+                                    color = tokens.textPrimary,
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        text = displayedChangesText,
+                        color = tokens.textPrimary,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
             }
         }
     }

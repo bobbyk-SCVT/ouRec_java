@@ -1,8 +1,8 @@
 /*
  * FILE MAP
- * - BrandSettingsSheet: Theme & Appearance sheet with tucked collapsible sections:
+ * - BrandSettingsSheet: Theme & Appearance branded fixed dialog (BrandedOverlayFrame) with collapsible sections:
  *   Logo/Wordmark, Color Scheme, 3-Color Override, Surface & Overlay Style (presets + live preview + full-range sliders),
- *   CoverArtEditorCard, and AppInfoCard
+ *   CoverArtEditorCard, Guided Tours (replay & completion status), and AppInfoCard
  */
 package com.local.recipebook.ui.shared
 
@@ -21,11 +21,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Upload
@@ -33,6 +38,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlin.math.pow
+import kotlin.math.abs
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -42,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,6 +60,9 @@ import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.branding.OverlayChromeConfig
 import com.local.recipebook.core.theme.BuiltInThemes
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.core.tour.TourManifest
+import com.local.recipebook.core.tour.TourRegistry
+import com.local.recipebook.ui.shared.BrandedPosterCard
 import com.local.recipebook.data.storage.CoverArtConfig
 import com.local.recipebook.data.storage.LocalRecipeStore
 import java.io.File
@@ -143,6 +157,11 @@ fun BrandSettingsSheet(
     themeIndex: Int,
     onSelectThemeIndex: (Int) -> Unit,
     onSaveBrand: (BrandSkin) -> Unit,
+    completedTourVersions: Map<String, Int> = emptyMap(),
+    startOnToursExpanded: Boolean = false,
+    onLaunchTour: (TourManifest) -> Unit = {},
+    onMarkAllToursComplete: () -> Unit = {},
+    onResetTourHistory: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
@@ -255,19 +274,24 @@ fun BrandSettingsSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = previewSurface
+    BrandedOverlayFrame(
+        brand = brand,
+        onDismiss = onDismiss
     ) {
+        var expandAppearance by remember { mutableStateOf(false) }
+        var expandTours by remember(startOnToursExpanded) { mutableStateOf(startOnToursExpanded) }
+        var showTourSearch by remember { mutableStateOf(false) }
+        var tourSearchQuery by remember { mutableStateOf("") }
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
                 .animateContentSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 28.dp)
+            contentPadding = PaddingValues(bottom = 12.dp)
         ) {
             item {
+                // Inside BrandSettingsSheet.kt, replace the header Row (lines 287–303):
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -279,9 +303,21 @@ fun BrandSettingsSheet(
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    if (showIdentityEditor) {
-                        TextButton(onClick = { showResetBrandConfirm = true }) {
-                            Text("Reset Brand", color = previewAccent, fontSize = 12.sp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        if (showIdentityEditor) {
+                            TextButton(onClick = { showResetBrandConfirm = true }) {
+                                Text("Reset Brand", color = previewAccent, fontSize = 12.sp)
+                            }
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = tokens.textSecondary
+                            )
                         }
                     }
                 }
@@ -457,6 +493,53 @@ fun BrandSettingsSheet(
             }
 
             // Compact Color Scheme Dropdown
+            item {
+                val chrome = LocalOverlayChrome.current
+                val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { expandAppearance = !expandAppearance },
+                    color = tokens.surfaceElevated,
+                    shape = RoundedCornerShape(14.dp),
+                    border = if (borderAlpha > 0f) {
+                        BorderStroke(
+                            width = OverlayChrome.InnerBorderWidth,
+                            color = if (expandAppearance) previewAccent else tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f))
+                        )
+                    } else null
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "COLORS & APPEARANCE",
+                                color = previewAccent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Text(
+                                text = "Theme scheme, custom colors & overlay style",
+                                color = tokens.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Icon(
+                            imageVector = if (expandAppearance) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = if (expandAppearance) "Collapse" else "Expand",
+                            tint = tokens.textSecondary
+                        )
+                    }
+                }
+            }
+
+            if (expandAppearance) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -925,6 +1008,8 @@ fun BrandSettingsSheet(
             }
 
             // Collapsible 3-Layer Fallback Cover Art Editor
+            }
+
             item {
                 CoverArtEditorCard(
                     brand = brand.copy(
@@ -942,6 +1027,217 @@ fun BrandSettingsSheet(
             }
 
             // App Info & Recent Changes
+            item {
+                val chrome = LocalOverlayChrome.current
+                val tokens = LocalThemeTokens.current
+                val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+                val sectionBorder = if (borderAlpha > 0f) {
+                    BorderStroke(OverlayChrome.InnerBorderWidth, previewAccent.copy(alpha = (borderAlpha * 0.65f).coerceIn(0f, 1f)))
+                } else null
+
+                Surface(
+                    shape = RoundedCornerShape(chrome.cornerRadiusDp.dp),
+                    color = tokens.surfaceElevated,
+                    border = sectionBorder,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val hasUnseenTours = TourRegistry.allManifests.any { (completedTourVersions[it.id] ?: 0) < it.version }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { expandTours = !expandTours },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "GUIDED TOURS",
+                                        color = previewAccent,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                    if (hasUnseenTours) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(7.dp)
+                                                .background(previewAccent, CircleShape)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "Walkthroughs & feature refreshers",
+                                    color = tokens.textSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                IconButton(
+                                    onClick = {
+                                        if (showTourSearch) {
+                                            tourSearchQuery = ""
+                                            showTourSearch = false
+                                        } else {
+                                            expandTours = true
+                                            showTourSearch = true
+                                        }
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = "Search tours",
+                                        tint = if (showTourSearch) previewAccent else tokens.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                if (hasUnseenTours) {
+                                    WispyGhostButton(
+                                        text = "Mark all",
+                                        onClick = onMarkAllToursComplete
+                                    )
+                                }
+                                if (completedTourVersions.isNotEmpty()) {
+                                    WispyGhostButton(
+                                        text = "Reset",
+                                        onClick = onResetTourHistory
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (expandTours) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = null,
+                                    tint = tokens.textSecondary
+                                )
+                            }
+                        }
+
+                        if (expandTours) {
+                            val trimmedQuery = tourSearchQuery.trim()
+                            val filteredManifests = remember(trimmedQuery) {
+                                if (trimmedQuery.isEmpty()) {
+                                    TourRegistry.allManifests
+                                } else {
+                                    TourRegistry.allManifests.filter { manifest ->
+                                        manifest.matchesSearch(trimmedQuery)
+                                    }
+                                }
+                            }
+                            if (showTourSearch) {
+                                OutlinedTextField(
+                                    value = tourSearchQuery,
+                                    onValueChange = { tourSearchQuery = it },
+                                    singleLine = true,
+                                    placeholder = {
+                                        Text(
+                                            text = "Search tour topics...",
+                                            color = tokens.textSecondary,
+                                            fontSize = 12.5.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                            tint = previewAccent,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = {
+                                                tourSearchQuery = ""
+                                                showTourSearch = false
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Close search",
+                                                tint = tokens.textSecondary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedTextColor = tokens.textPrimary,
+                                        unfocusedTextColor = tokens.textPrimary,
+                                        focusedBorderColor = previewAccent,
+                                        unfocusedBorderColor = tokens.textSecondary.copy(alpha = 0.35f),
+                                        focusedContainerColor = tokens.surface.copy(alpha = (chrome.itemFillAlpha * 0.7f).coerceIn(0.15f, 0.75f)),
+                                        unfocusedContainerColor = tokens.surface.copy(alpha = (chrome.itemFillAlpha * 0.55f).coerceIn(0.12f, 0.65f)),
+                                        cursorColor = previewAccent
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            val tourRowState = rememberLazyListState()
+                            if (filteredManifests.isEmpty()) {
+                                Text(
+                                    text = "No tours match \"$trimmedQuery\"",
+                                    color = tokens.textSecondary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(vertical = 18.dp, horizontal = 4.dp)
+                                )
+                            } else
+                            LazyRow(
+                                state = tourRowState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy((-28).dp),
+                                contentPadding = PaddingValues(horizontal = 104.dp, vertical = 10.dp)
+                            ) {
+                                items(filteredManifests, key = { it.id }) { manifest ->
+                                    val completedVer = completedTourVersions[manifest.id] ?: 0
+                                    val isCompleted = completedVer >= manifest.version
+
+                                    val cardZIndex by remember(tourRowState, manifest.id) {
+                                        derivedStateOf { tourCardDeckZIndex(tourRowState, manifest.id, false) }
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .zIndex(cardZIndex)
+                                            .tourHorizontalCardFlow(tourRowState, manifest.id)
+                                    ) {
+                                        BrandedPosterCard(
+                                            title = manifest.title,
+                                            categoryLabel = if (isCompleted) "DONE" else "NEW",
+                                            metaLine = "${manifest.steps.size} steps • " + if (isCompleted) "Replay" else "Start Tour",
+                                            imagePath = null,
+                                            brand = brand,
+                                            config = coverArtConfig,
+                                            description = manifest.summary,
+                                            badgeText = if (isCompleted) "✓" else "NEW",
+                                            width = 152.dp,
+                                            height = 196.dp,
+                                            focusAlpha = if (isCompleted) 0.78f else 1f,
+                                            textBoost = if (isCompleted) 0.45f else 0.9f,
+                                            onClick = { onLaunchTour(manifest) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AppInfoCard()
             }
@@ -1014,5 +1310,57 @@ private fun OverlaySliderRow(
             valueRange = range,
             modifier = Modifier.height(28.dp)
         )
+    }
+}
+
+private fun tourCardDeckZIndex(
+    rowState: LazyListState,
+    itemKey: Any,
+    isHighlighted: Boolean
+): Float {
+    if (isHighlighted) return 30f
+    val layoutInfo = rowState.layoutInfo
+    val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey } ?: return 0f
+    val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+    val itemCenter = itemInfo.offset + itemInfo.size / 2f
+    val normalizedDist = (abs(itemCenter - viewportCenter) / itemInfo.size.coerceAtLeast(1).toFloat())
+    return (20f - normalizedDist * 5f).coerceAtLeast(0f)
+}
+
+private fun Modifier.tourHorizontalCardFlow(
+    rowState: LazyListState,
+    itemKey: Any,
+    baseScale: Float = 1f
+): Modifier = graphicsLayer {
+    val layoutInfo = rowState.layoutInfo
+    val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey }
+    if (itemInfo != null && itemInfo.size > 0) {
+        val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+        val itemCenter = itemInfo.offset + itemInfo.size / 2f
+        val signedDist = (itemCenter - viewportCenter) / itemInfo.size.toFloat()
+        val absDist = abs(signedDist).coerceIn(0f, 5f)
+        val t = (absDist / 2.8f).coerceIn(0f, 1f)
+
+        cameraDistance = 12f * density
+
+        val flowScale = lerp(1.06f, 0.78f, t)
+        scaleX = baseScale * flowScale
+        scaleY = baseScale * flowScale
+        alpha = lerp(1f, 0.78f, t * t)
+
+        rotationY = (signedDist.coerceIn(-2.5f, 2.5f) * -12f)
+
+        val targetDist = (1f - 0.5f.pow(absDist)) * 1.18f + (absDist * 0.12f)
+        val desiredCenterOffset = if (signedDist < 0f) -targetDist else targetDist
+        translationX = (desiredCenterOffset - signedDist) * itemInfo.size.toFloat()
+
+        translationY = (absDist.pow(1.6f) * 6f) * density
+    } else {
+        translationX = 0f
+        translationY = 0f
+        rotationY = 0f
+        scaleX = baseScale
+        scaleY = baseScale
+        alpha = 1f
     }
 }

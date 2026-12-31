@@ -226,6 +226,28 @@ class LocalRecipeStore(context: Context) {
         activeSessionsFile.writeText(json.encodeToString(sessions))
     }
 
+    // --- Guided Tour Progress & Branding (never stored inside recipe JSON) ---
+    fun loadCompletedTourVersions(): Map<String, Int> {
+        val raw = prefs.getStringSet("completed_tour_versions", null) ?: return emptyMap()
+        return raw.mapNotNull { entry ->
+            val parts = entry.split(":")
+            val id = parts.getOrNull(0)?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val ver = parts.getOrNull(1)?.toIntOrNull() ?: return@mapNotNull null
+            id to ver
+        }.toMap()
+    }
+
+    fun markTourCompleted(tourId: String, version: Int) {
+        val updated = loadCompletedTourVersions().toMutableMap()
+        updated[tourId] = maxOf(updated[tourId] ?: 0, version)
+        val encoded = updated.entries.map { "${it.key}:${it.value}" }.toSet()
+        prefs.edit().putStringSet("completed_tour_versions", encoded).apply()
+    }
+
+    fun resetTourHistory() {
+        prefs.edit().remove("completed_tour_versions").apply()
+    }
+
     fun loadThemeIndex(maxThemes: Int): Int {
         val saved = prefs.getInt("theme_index", 0)
         return saved.coerceIn(0, (maxThemes - 1).coerceAtLeast(0))

@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.KeystoneCropDialog
 import java.io.File
 import java.io.FileOutputStream
@@ -102,7 +104,7 @@ fun RecipePhotoSection(
     Surface(
         color = tokens.surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, tokens.border)
+        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     ) {
         Column(
             modifier = Modifier

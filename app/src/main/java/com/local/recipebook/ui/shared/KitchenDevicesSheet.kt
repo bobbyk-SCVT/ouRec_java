@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.domain.devices.ActiveKitchenTimer
 import com.local.recipebook.domain.devices.KitchenDeviceHub
 import com.local.recipebook.domain.devices.TimerAlertStyle
@@ -61,6 +63,8 @@ fun KitchenDevicesSheet(
     brand: BrandSkin = BrandSkin(),
     activeRecipeTitle: String? = null,
     activeStepInstruction: String? = null,
+    initialTab: Int = 0,
+    expandDiagnostics: Boolean = false,
     onJumpToRecipeId: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
@@ -83,8 +87,8 @@ fun KitchenDevicesSheet(
         )
     }
 
-    var selectedTab by remember { mutableIntStateOf(0) }
-    var advancedExpanded by remember { mutableStateOf(false) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
+    var advancedExpanded by remember(expandDiagnostics) { mutableStateOf(expandDiagnostics) }
     var commandsExpanded by remember { mutableStateOf(false) }
     var webhookDraft by remember(state.webhookUrl) { mutableStateOf(state.webhookUrl) }
     var cloudEnabledDraft by remember(state.cloudTtsEnabled) { mutableStateOf(state.cloudTtsEnabled) }
@@ -311,7 +315,7 @@ fun KitchenDevicesSheet(
 
                 1 -> LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
                     item {
-                        WispyItemSurface {
+                        WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_TIMER_ALARM_SOUND)) {
                             Text("Timer Alarm Sound & Spoken ID", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(6.dp))
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -328,7 +332,7 @@ fun KitchenDevicesSheet(
                     }
                     if (state.availableVoices.isNotEmpty()) {
                         item {
-                            WispyItemSurface {
+                            WispyItemSurface(modifier = Modifier.tourTarget(TourTargetId.DEVICES_VOICE_PICKER)) {
                                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Text("Device Voice (Local & Network)", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                                     TextButton(onClick = { deviceHub.previewCurrentVoice() }, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp), modifier = Modifier.height(26.dp)) {
@@ -353,7 +357,7 @@ fun KitchenDevicesSheet(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Rounded.VolumeUp, "Voice announcements", tint = tokens.accent, modifier = Modifier.size(18.dp))
-                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                    Text("Spoken Kitchen Alerts", color = tokens.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.tourTarget(TourTargetId.DEVICES_SPOKEN_ALERTS))
                                 }
                                 Switch(checked = state.voiceBroadcastEnabled, onCheckedChange = { deviceHub.setVoiceBroadcastEnabled(it) })
                             }
@@ -380,7 +384,7 @@ fun KitchenDevicesSheet(
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Rounded.Mic, null, tint = if (state.isListeningForCommands) tokens.accent else tokens.textSecondary, modifier = Modifier.size(20.dp))
                                     Column {
-                                        Text("Hands-Free Mode", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                        Text("Hands-Free Mode", color = tokens.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.tourTarget(TourTargetId.DEVICES_HANDS_FREE))
                                         Text(if (state.isListeningForCommands) "Listening..." else state.lastCommandResult, color = if (state.isListeningForCommands) tokens.accent else tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
@@ -463,32 +467,41 @@ fun KitchenDevicesSheet(
                 else -> LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
                     item {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
-                                onClick = { deviceHub.showCastPickerDialog(context.findActivity() ?: context) },
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                border = itemBorder,
-                                shape = RoundedCornerShape(btnRadius)
+                            Row(
+                                modifier = Modifier
+                                    .weight(2f)
+                                    .tourTarget(TourTargetId.DEVICES_PAIR_BUTTONS),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(if (state.isScanningSpeakers) Icons.Rounded.Refresh else Icons.Rounded.Cast, null, tint = tokens.accent, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Pair Wi-Fi", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = openBluetoothDialog,
-                                modifier = Modifier.weight(1f).height(40.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                                border = itemBorder,
-                                shape = RoundedCornerShape(btnRadius)
-                            ) {
-                                Icon(Icons.Rounded.Bluetooth, null, tint = tokens.accent, modifier = Modifier.size(15.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Pair BT", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                OutlinedButton(
+                                    onClick = { deviceHub.showCastPickerDialog(context.findActivity() ?: context) },
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    border = itemBorder,
+                                    shape = RoundedCornerShape(btnRadius)
+                                ) {
+                                    Icon(if (state.isScanningSpeakers) Icons.Rounded.Refresh else Icons.Rounded.Cast, null, tint = tokens.accent, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Pair Wi-Fi", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                }
+                                OutlinedButton(
+                                    onClick = openBluetoothDialog,
+                                    modifier = Modifier.weight(1f).height(40.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    border = itemBorder,
+                                    shape = RoundedCornerShape(btnRadius)
+                                ) {
+                                    Icon(Icons.Rounded.Bluetooth, null, tint = tokens.accent, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Pair BT", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                                }
                             }
                             WispyPrimaryButton(
                                 text = "Chime",
                                 onClick = { deviceHub.sendTestChime() },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .tourTarget(TourTargetId.DEVICES_CHIME_TEST)
                             )
                         }
                     }
@@ -520,7 +533,7 @@ fun KitchenDevicesSheet(
                         WispyItemSurface {
                             Row(modifier = Modifier.fillMaxWidth().clickable { advancedExpanded = !advancedExpanded }, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Advanced • Diagnostics, AI Voice & Webhook", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                    Text("Advanced • AI Voice, Webhook & Diagnostics", color = tokens.accent.copy(alpha = 0.88f), fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                                     Text("Cloud TTS: ${state.lastCloudTtsResult} • Webhook: ${state.lastWebhookResult}", color = tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 Icon(if (advancedExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = tokens.textSecondary)
@@ -528,16 +541,10 @@ fun KitchenDevicesSheet(
                             AnimatedVisibility(visible = advancedExpanded) {
                                 Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     WispyHairlineDivider()
-                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("SPEAKER DIAGNOSTICS", color = tokens.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                        DiagnosticRow("Discovery", state.discoveryStatus)
-                                        DiagnosticRow("Active Target", state.pairedSpeaker?.let { "${it.name} (${it.protocol})" } ?: "Phone / Bluetooth (Local)")
-                                        DiagnosticRow("Network", state.networkStatus)
-                                        DiagnosticRow("Media Volume", state.volumeStatus)
-                                        DiagnosticRow("Last Chime", state.lastChimeResult)
-                                    }
-                                    WispyHairlineDivider()
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.DEVICES_AI_VOICE),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Text("CLOUD AI TTS (OPENAI-COMPATIBLE)", color = tokens.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                             Switch(checked = cloudEnabledDraft, onCheckedChange = { cloudEnabledDraft = it })
@@ -545,10 +552,6 @@ fun KitchenDevicesSheet(
                                         Text("Works with any /v1/audio/speech endpoint (Kokoro, Bland, etc.). Falls back to device voice if offline.", color = tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp)
                                         OutlinedTextField(value = cloudEndpointDraft, onValueChange = { cloudEndpointDraft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Endpoint URL", fontSize = 12.sp) }, placeholder = { Text("https://.../v1/audio/speech", fontSize = 12.sp) })
                                         OutlinedTextField(value = cloudApiKeyDraft, onValueChange = { cloudApiKeyDraft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), label = { Text("API Key (optional)", fontSize = 12.sp) })
-                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(value = cloudModelDraft, onValueChange = { cloudModelDraft = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Model", fontSize = 12.sp) })
-                                            OutlinedTextField(value = cloudVoiceDraft, onValueChange = { cloudVoiceDraft = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Voice", fontSize = 12.sp) })
-                                        }
                                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(
                                                 onClick = { deviceHub.saveCloudTtsConfig(cloudEnabledDraft, cloudEndpointDraft, cloudApiKeyDraft, cloudModelDraft, cloudVoiceDraft) },
@@ -566,7 +569,10 @@ fun KitchenDevicesSheet(
                                         }
                                     }
                                     WispyHairlineDivider()
-                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.DEVICES_WEBHOOK),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
                                         Text("SMART HOME WEBHOOK", color = tokens.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                         Text("Optional: POST a JSON event when any timer finishes. Works with Home Assistant, IFTTT, Zapier, Node-RED, or ntfy.sh.", color = tokens.textSecondary.copy(alpha = 0.78f), fontSize = 11.sp)
                                         OutlinedTextField(value = webhookDraft, onValueChange = { webhookDraft = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Webhook URL", fontSize = 12.sp) }, placeholder = { Text("https://...", fontSize = 12.sp) })
@@ -585,6 +591,15 @@ fun KitchenDevicesSheet(
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
+                                    }
+                                    WispyHairlineDivider()
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("SPEAKER DIAGNOSTICS", color = tokens.accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        DiagnosticRow("Discovery", state.discoveryStatus)
+                                        DiagnosticRow("Active Target", state.pairedSpeaker?.let { "${it.name} (${it.protocol})" } ?: "Phone / Bluetooth (Local)")
+                                        DiagnosticRow("Network", state.networkStatus)
+                                        DiagnosticRow("Media Volume", state.volumeStatus)
+                                        Box(modifier = Modifier.tourTarget(TourTargetId.DEVICES_DIAGNOSTICS)) { DiagnosticRow("Last Chime", state.lastChimeResult) }
                                     }
                                 }
                             }

@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release APKs and backup zips
+*.apk
+app/release/
+*.zip

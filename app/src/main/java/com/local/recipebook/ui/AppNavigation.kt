@@ -10,9 +10,11 @@ package com.local.recipebook.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -48,7 +50,13 @@ import com.local.recipebook.ui.shared.KitchenDevicesSheet
 import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.WispyHairlineDivider
+import com.local.recipebook.core.modal.TourTargetId
+import com.local.recipebook.core.tour.TourRegistry
 import com.local.recipebook.ui.shared.WispyPrimaryButton
+import com.local.recipebook.ui.tour.GuidedTourOverlay
+import com.local.recipebook.ui.tour.LocalTourAnchors
+import com.local.recipebook.ui.tour.rememberTourAnchorRegistry
+import com.local.recipebook.ui.tour.tourTarget
 import kotlinx.coroutines.launch
 
 @Composable
@@ -57,6 +65,7 @@ private fun GlobalPulloutActionTab(
     onExpandedChange: (Boolean) -> Unit,
     showDevices: Boolean,
     hasActiveTimers: Boolean,
+    hasUnseenTours: Boolean = false,
     showUtilityDrawer: Boolean,
     showMealPlanner: Boolean,
     showCart: Boolean,
@@ -66,11 +75,12 @@ private fun GlobalPulloutActionTab(
     onOpenCart: () -> Unit,
     onOpenLayers: () -> Unit,
     onOpenSettings: () -> Unit,
+    onAddRecipe: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalThemeTokens.current
     val chrome = LocalOverlayChrome.current
-    val iconTint = tokens.accent.copy(alpha = 0.82f)
+    val iconTint = tokens.accent.copy(alpha = if (expanded) 0.88f else 0.68f)
     val tabRadius = chrome.cornerRadiusDp.dp
     val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
     val railBorder = if (borderAlpha > 0f) {
@@ -83,10 +93,15 @@ private fun GlobalPulloutActionTab(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(topStart = tabRadius, bottomStart = tabRadius),
-        color = tokens.surfaceElevated.copy(alpha = (chrome.itemFillAlpha + 0.36f).coerceIn(0.45f, 0.96f)),
-        shadowElevation = 6.dp,
-        border = railBorder
+        shape = RoundedCornerShape(topStart = (tabRadius + 6.dp), bottomStart = (tabRadius + 6.dp)),
+        color = tokens.surface.copy(alpha = (chrome.itemFillAlpha * 0.45f).coerceIn(0.10f, 0.36f)),
+        shadowElevation = 0.dp,
+        border = if (borderAlpha > 0f) {
+            BorderStroke(
+                OverlayChrome.InnerBorderWidth,
+                tokens.accent.copy(alpha = (borderAlpha * (if (expanded) 0.55f else 0.30f)).coerceIn(0f, 0.55f))
+            )
+        } else null
     ) {
         Column(
             modifier = Modifier
@@ -95,14 +110,24 @@ private fun GlobalPulloutActionTab(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (expanded) {
-                IconButton(onClick = { onExpandedChange(false); onOpenLayers() }, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = { onExpandedChange(false); onOpenLayers() }, modifier = Modifier.size(40.dp).tourTarget(TourTargetId.RAIL_LAYERS_ICON)) {
                     Icon(Icons.Rounded.Layers, "Layers", tint = iconTint, modifier = Modifier.size(19.dp))
                 }
-                IconButton(onClick = { onExpandedChange(false); onOpenSettings() }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Rounded.Settings, "Settings", tint = iconTint, modifier = Modifier.size(19.dp))
+                IconButton(onClick = { onExpandedChange(false); onOpenSettings() }, modifier = Modifier.size(40.dp).tourTarget(TourTargetId.RAIL_SETTINGS_ICON)) {
+                    Box {
+                        Icon(Icons.Rounded.Settings, "Settings", tint = iconTint, modifier = Modifier.size(19.dp))
+                        if (hasUnseenTours) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(7.dp)
+                                    .background(tokens.accent, CircleShape)
+                            )
+                        }
+                    }
                 }
                 if (showDevices || hasActiveTimers) {
-                    IconButton(onClick = { onExpandedChange(false); onOpenDevices() }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { onExpandedChange(false); onOpenDevices() }, modifier = Modifier.size(40.dp).tourTarget(TourTargetId.RAIL_SOUND_ICON)) {
                         Icon(
                             Icons.AutoMirrored.Rounded.VolumeUp,
                             "Timers",
@@ -112,7 +137,7 @@ private fun GlobalPulloutActionTab(
                     }
                 }
                 if (showUtilityDrawer) {
-                    IconButton(onClick = { onExpandedChange(false); onOpenUtilityDrawer() }, modifier = Modifier.size(40.dp)) {
+                    IconButton(onClick = { onExpandedChange(false); onOpenUtilityDrawer() }, modifier = Modifier.size(40.dp).tourTarget(TourTargetId.RAIL_UTILITY_ICON)) {
                         Icon(Icons.Rounded.Build, "Kitchen Utility Drawer", tint = iconTint, modifier = Modifier.size(19.dp))
                     }
                 }
@@ -120,14 +145,17 @@ private fun GlobalPulloutActionTab(
                     WispyHairlineDivider(modifier = Modifier.padding(horizontal = 8.dp), verticalPadding = 3.dp)
                 }
                 if (showMealPlanner) {
-                    IconButton(onClick = { onExpandedChange(false); onOpenMealPlanner() }, modifier = Modifier.size(48.dp)) {
+                    IconButton(onClick = { onExpandedChange(false); onOpenMealPlanner() }, modifier = Modifier.size(48.dp).tourTarget(TourTargetId.RAIL_CALENDAR_ICON)) {
                         Icon(Icons.Rounded.CalendarMonth, "Meal Planner", tint = iconTint, modifier = Modifier.size(23.dp))
                     }
                 }
                 if (showCart) {
-                    IconButton(onClick = { onExpandedChange(false); onOpenCart() }, modifier = Modifier.size(48.dp)) {
+                    IconButton(onClick = { onExpandedChange(false); onOpenCart() }, modifier = Modifier.size(48.dp).tourTarget(TourTargetId.RAIL_CART_ICON)) {
                         Icon(Icons.Rounded.ShoppingCart, "Running List", tint = iconTint, modifier = Modifier.size(23.dp))
                     }
+                }
+                IconButton(onClick = { onExpandedChange(false); onAddRecipe() }, modifier = Modifier.size(48.dp).tourTarget(TourTargetId.RAIL_IMPORT_ICON)) {
+                    Icon(Icons.Rounded.Add, "Add or Import Recipe", tint = iconTint, modifier = Modifier.size(24.dp))
                 }
                 WispyHairlineDivider(modifier = Modifier.padding(horizontal = 8.dp), verticalPadding = 1.dp)
             }
@@ -135,15 +163,28 @@ private fun GlobalPulloutActionTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clickable { onExpandedChange(!expanded) },
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onExpandedChange(!expanded) },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronLeft,
-                    contentDescription = if (expanded) "Collapse actions" else "Open quick actions",
-                    tint = if (hasActiveTimers && !expanded) tokens.timerActive else iconTint,
-                    modifier = Modifier.size(22.dp)
-                )
+                Box {
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronLeft,
+                        contentDescription = if (expanded) "Collapse actions" else "Open quick actions",
+                        tint = if (hasActiveTimers && !expanded) tokens.timerActive else iconTint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    if (hasUnseenTours && !expanded) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(6.dp)
+                                .background(tokens.accent, CircleShape)
+                        )
+                    }
+                }
             }
         }
     }
@@ -160,11 +201,21 @@ fun AppNavigation(appState: RecipeBookAppState) {
     val localStore = remember(context) { LocalRecipeStore(context) }
     var showGlobalUtilityDrawer by remember { mutableStateOf(false) }
     var railExpanded by rememberSaveable { mutableStateOf(false) }
+    var devicesInitialTab by remember { mutableIntStateOf(0) }
+    var devicesExpandDiagnostics by remember { mutableStateOf(false) }
     var densityOverrides by remember(localStore) { mutableStateOf(localStore.loadDensityOverrides()) }
     var customSubstitutions by remember(localStore) { mutableStateOf(localStore.loadCustomSubstitutions()) }
     var conversionOverrides by remember(localStore) { mutableStateOf(localStore.loadConversionRuleOverrides()) }
 
     val overlayStateHolder = rememberSaveableStateHolder()
+    val tourAnchors = rememberTourAnchorRegistry()
+    var activeTourStepIndex by rememberSaveable { mutableIntStateOf(0) }
+    var activeTourManifestId by rememberSaveable { mutableStateOf(TourRegistry.CREATE_SHELF_TOUR_ID) }
+    var returnToToursOnTourEnd by rememberSaveable { mutableStateOf(false) }
+    var brandSettingsStartOnTours by rememberSaveable { mutableStateOf(false) }
+    var tourHistory by remember(appState.showBrandSettingsSheet, appState.isSandboxTourActive) {
+        mutableStateOf(localStore.loadCompletedTourVersions())
+    }
 
     fun closeAllRailOverlays() {
         appState.showMealPlannerSheet = false
@@ -189,6 +240,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    CompositionLocalProvider(LocalTourAnchors provides tourAnchors) {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (appState.isSandboxTourActive) {
@@ -360,6 +412,16 @@ fun AppNavigation(appState: RecipeBookAppState) {
                             onImportParsedRecipe = appState::openParsedRecipeDraft,
                             onImportRecipeBundle = appState::importRecipeBundle,
                             onImportPackBundle = appState::importPackBundle,
+                            openAddHubTrigger = appState.openAddHubTrigger,
+                            tourNewShelfDialogTrigger = appState.tourNewShelfDialogTrigger,
+                            tourDismissShelfDialogTrigger = appState.tourDismissShelfDialogTrigger,
+                            tourSaveDemoShelfTrigger = appState.tourSaveDemoShelfTrigger,
+                            tourOpenSearchTrigger = appState.tourOpenSearchTrigger,
+                            tourCloseSearchTrigger = appState.tourCloseSearchTrigger,
+                            tourSelectDemoRecipesTrigger = appState.tourSelectDemoRecipesTrigger,
+                            tourClearSelectionTrigger = appState.tourClearSelectionTrigger,
+                            tourDemoShelfTitle = appState.tourDemoShelfTitle,
+                            tourDemoShelfInclude = appState.tourDemoShelfInclude,
                             onOpenDevices = { closeAllRailOverlays(); appState.showDevicesSheet = true },
                             onOpenLayers = { closeAllRailOverlays(); appState.showLayersSheet = true },
                             onOpenMealPlanner = {
@@ -461,6 +523,8 @@ fun AppNavigation(appState: RecipeBookAppState) {
                     BackHandler { appState.showDevicesSheet = false }
                     KitchenDevicesSheet(
                         deviceHub = appState.deviceHub,
+                        initialTab = devicesInitialTab,
+                        expandDiagnostics = devicesExpandDiagnostics,
                         brand = appState.brand,
                         activeRecipeTitle = appState.activeRecipe?.title,
                         activeStepInstruction = currentStepText,
@@ -512,12 +576,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
                             LayerSwitchRow("Include Notes on Export", appState.egressPolicy.includeNotes) {
                                 appState.egressPolicy = appState.egressPolicy.copy(includeNotes = it)
                             }
-                            Spacer(Modifier.height(4.dp))
-                            WispyPrimaryButton(
-                                text = "Preview Guided Sandbox Tour (tempStore)",
-                                onClick = { appState.showLayersSheet = false; appState.enterTourSandbox() },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+
                         }
                     }
                 }
@@ -537,11 +596,15 @@ fun AppNavigation(appState: RecipeBookAppState) {
         }
 
         // Always-accessible global side rail anchored on top of screens AND all in-app fixed-dialog overlays
+        val hasUnseenTours = remember(tourHistory) {
+            TourRegistry.allManifests.any { (tourHistory[it.id] ?: 0) < it.version }
+        }
         GlobalPulloutActionTab(
             expanded = railExpanded,
             onExpandedChange = { railExpanded = it },
             showDevices = appState.layers.connectedKitchenEnabled,
             hasActiveTimers = deviceState.timers.isNotEmpty(),
+            hasUnseenTours = hasUnseenTours,
             showUtilityDrawer = appState.layers.utilityDrawerEnabled,
             showMealPlanner = appState.layers.mealPlannerEnabled,
             showCart = appState.layers.mealPlannerEnabled,
@@ -582,21 +645,308 @@ fun AppNavigation(appState: RecipeBookAppState) {
                 appState.showLayersSheet = !wasOpen
             },
             onOpenSettings = { appState.showBrandSettingsSheet = true },
+            onAddRecipe = {
+                closeAllRailOverlays()
+                appState.openAddHub()
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
                 .padding(bottom = 24.dp)
+                .tourTarget(TourTargetId.PULLOUT_ACTION_TAB)
         )
+
+        if (appState.isSandboxTourActive) {
+            val manifest = TourRegistry.findById(activeTourManifestId) ?: TourRegistry.createCustomShelfTour
+            GuidedTourOverlay(
+                manifest = manifest,
+                stepIndex = activeTourStepIndex.coerceIn(0, manifest.steps.lastIndex),
+                brand = appState.brand,
+                onStepIndexChange = { nextIdx ->
+                    activeTourStepIndex = nextIdx
+                    val nextStepId = manifest.steps.getOrNull(nextIdx)?.id
+                    when (nextStepId) {
+                        "rail_layers",
+                        "rail_settings",
+                        "rail_sound",
+                        "rail_utility",
+                        "rail_export",
+                        "rail_calendar",
+                        "rail_cart",
+                        "rail_import",
+                        "shelf_fade_out" -> {
+                            railExpanded = true
+                        }
+                        "rail_done",
+                        "shelf_peek" -> {
+                            railExpanded = false
+                        }
+                        "tok_hash",
+                        "tok_dollar",
+                        "tok_percent",
+                        "tok_amp_at" -> {
+                            appState.openSearchForTour()
+                        }
+                        "tok_done" -> {
+                            appState.closeSearchForTour()
+                        }
+                        "pp_open_rail",
+                        "pg_open_rail",
+                        "ps_open_rail",
+                        "snd_open_rail",
+                        "spk_open_rail",
+                        "ai_open_rail" -> {
+                            appState.showMealPlannerSheet = false
+                            appState.showDevicesSheet = false
+                            railExpanded = false
+                        }
+                        "snd_tap_icon",
+                        "ms_intro" -> appState.selectDemoRecipesForTour()
+                        "spk_tap_icon" -> {
+                            appState.showDevicesSheet = false
+                            railExpanded = true
+                        }
+                        "snd_alarm_sound",
+                        "snd_voice_picker",
+                        "snd_spoken_alerts" -> {
+                            railExpanded = false
+                            devicesInitialTab = 1
+                            devicesExpandDiagnostics = false
+                            appState.showDevicesSheet = true
+                        }
+                        "snd_hands_free" -> {
+                            railExpanded = false
+                            devicesInitialTab = 2
+                            devicesExpandDiagnostics = false
+                            appState.showDevicesSheet = true
+                        }
+                        "snd_chime",
+                        "spk_routing",
+                        "spk_chime_test" -> {
+                            railExpanded = false
+                            devicesInitialTab = 3
+                            devicesExpandDiagnostics = false
+                            appState.showDevicesSheet = true
+                        }
+                        "spk_ai_voice",
+                        "spk_webhook",
+                        "spk_diagnostics" -> {
+                            railExpanded = false
+                            devicesInitialTab = 3
+                            devicesExpandDiagnostics = true
+                            appState.showDevicesSheet = true
+                        }
+                        "snd_done",
+                        "spk_done",
+                        "ai_set_key_link" -> {
+                            railExpanded = false
+                            appState.showDevicesSheet = false
+                            appState.showMealPlannerSheet = false
+                            appState.openAddHub()
+                        }
+                        "ai_done" -> {
+                            appState.showDevicesSheet = false
+                        }
+                        "ms_intro",
+                        "ms_done" -> {
+                            appState.clearSelectionForTour()
+                        }
+                        "ms_bar",
+                        "ms_organize",
+                        "ms_favorite",
+                        "ms_rate",
+                        "ms_delete",
+                        "ms_clear" -> {
+                            appState.selectDemoRecipesForTour()
+                        }
+                        "pp_tap_calendar",
+                        "pg_tap_cart",
+                        "ps_tap_calendar" -> {
+                            appState.showMealPlannerSheet = false
+                            railExpanded = true
+                        }
+                        "ps_tap_surprise_tab" -> {
+                            railExpanded = false
+                            appState.mealPlannerInitialTab = 0
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "pp_date_strip",
+                        "pp_tab",
+                        "pp_servings",
+                        "pp_peek_notes",
+                        "pp_calendar_export" -> {
+                            appState.mealPlannerInitialTab = 0
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "pg_intro",
+                        "pg_tab",
+                        "pg_scope",
+                        "pg_running_list",
+                        "pg_share" -> {
+                            appState.mealPlannerInitialTab = 1
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "ps_intro",
+                        "ps_filters",
+                        "ps_add_day" -> {
+                            appState.mealPlannerInitialTab = 2
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "pp_done",
+                        "pg_done",
+                        "ps_done" -> {
+                            appState.showMealPlannerSheet = false
+                        }
+                        "shelf_enter_title" -> {
+                            appState.tourDemoShelfTitle = "Quick Weeknight"
+                            appState.tourDemoShelfInclude = ""
+                            appState.openNewShelfForTour()
+                        }
+                        "shelf_enter_rules" -> {
+                            appState.tourDemoShelfTitle = "Quick Weeknight"
+                            appState.tourDemoShelfInclude = "#quick, \$chicken"
+                            appState.openNewShelfForTour()
+                        }
+                        "shelf_celebrate" -> {
+                            appState.saveDemoShelfForTour()
+                        }
+                        "shelf_fade_out" -> {
+                            appState.dismissNewShelfForTour()
+                        }
+                    }
+                },
+                onStepAction = { stepId ->
+                    when (stepId) {
+                        "shelf_tap_add" -> appState.openNewShelfForTour()
+                        "shelf_tap_save" -> appState.saveDemoShelfForTour()
+                        "rail_open" -> railExpanded = true
+                        "tok_open_search" -> appState.openSearchForTour()
+                        "pp_open_rail",
+                        "pg_open_rail",
+                        "ps_open_rail",
+                        "snd_open_rail",
+                        "spk_open_rail",
+                        "ai_open_rail" -> railExpanded = true
+                        "snd_tap_icon",
+                        "spk_tap_icon",
+                        "ai_tap_add" -> {
+                            railExpanded = false
+                            appState.showDevicesSheet = true
+                        }
+                        "pp_tap_calendar" -> {
+                            railExpanded = false
+                            appState.mealPlannerInitialTab = 0
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "pg_tap_cart" -> {
+                            railExpanded = false
+                            appState.mealPlannerInitialTab = 1
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "ps_tap_calendar" -> {
+                            railExpanded = false
+                            appState.mealPlannerInitialTab = 0
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                        "ps_tap_surprise_tab" -> {
+                            appState.mealPlannerInitialTab = 2
+                            appState.mealPlannerExpandRunningList = false
+                            appState.showMealPlannerSheet = true
+                        }
+                    }
+                },
+                onSpeakStep = { speech ->
+                    appState.deviceHub.stopSpeaking()
+                    appState.deviceHub.broadcastMessage(speech, forceVoice = false)
+                },
+                onLaunchLinkedTour = { linkedId ->
+                    appState.deviceHub.stopSpeaking()
+                    val nextManifest = TourRegistry.findById(linkedId)
+                    if (nextManifest != null) {
+                        closeAllRailOverlays()
+                        railExpanded = false
+                        appState.showMealPlannerSheet = false
+                        appState.showDevicesSheet = false
+                        devicesInitialTab = 0
+                        devicesExpandDiagnostics = false
+                        appState.closeSearchForTour()
+                        activeTourManifestId = nextManifest.id
+                        activeTourStepIndex = 0
+                    }
+                },
+                onComplete = { completed ->
+                    appState.deviceHub.stopSpeaking()
+                    appState.dismissNewShelfForTour()
+                    localStore.markTourCompleted(completed.id, completed.version)
+                    activeTourStepIndex = 0
+                    appState.exitTourSandbox()
+                    if (returnToToursOnTourEnd) {
+                        returnToToursOnTourEnd = false
+                        brandSettingsStartOnTours = true
+                        appState.showBrandSettingsSheet = true
+                    }
+                },
+                onExit = {
+                    appState.deviceHub.stopSpeaking()
+                    appState.dismissNewShelfForTour()
+                    activeTourStepIndex = 0
+                    appState.exitTourSandbox()
+                    if (returnToToursOnTourEnd) {
+                        returnToToursOnTourEnd = false
+                        brandSettingsStartOnTours = true
+                        appState.showBrandSettingsSheet = true
+                    }
+                }
+            )
+        }
+    }
     }
 
-    // Main Settings stays as the sole ModalBottomSheet slide-up
+    // Branded fixed dialog for Theme & Appearance + Guided Tours hub
     if (appState.showBrandSettingsSheet) {
         BrandSettingsSheet(
             brand = appState.brand,
             themeIndex = appState.themeIndex,
             onSelectThemeIndex = appState::selectTheme,
             onSaveBrand = appState::saveBrand,
-            onDismiss = { appState.showBrandSettingsSheet = false }
+            completedTourVersions = tourHistory,
+            startOnToursExpanded = brandSettingsStartOnTours,
+            onLaunchTour = { manifest ->
+                closeAllRailOverlays()
+                railExpanded = false
+                returnToToursOnTourEnd = true
+                brandSettingsStartOnTours = false
+                appState.showBrandSettingsSheet = false
+                activeTourManifestId = manifest.id
+                activeTourStepIndex = 0
+                // Always start tours from a clean home screen so step 1 shows how to reach the feature
+                appState.showMealPlannerSheet = false
+                appState.showDevicesSheet = false
+                appState.closeSearchForTour()
+                val firstTarget = manifest.steps.firstOrNull { it.targetId != null }?.targetId
+                appState.enterTourSandbox(firstTarget)
+            },
+            onMarkAllToursComplete = {
+                TourRegistry.allManifests.forEach { manifest ->
+                    localStore.markTourCompleted(manifest.id, manifest.version)
+                }
+                tourHistory = TourRegistry.allManifests.associate { it.id to it.version }
+            },
+            onResetTourHistory = {
+                localStore.resetTourHistory()
+                tourHistory = emptyMap()
+            },
+            onDismiss = {
+                brandSettingsStartOnTours = false
+                appState.showBrandSettingsSheet = false
+            }
         )
     }
 

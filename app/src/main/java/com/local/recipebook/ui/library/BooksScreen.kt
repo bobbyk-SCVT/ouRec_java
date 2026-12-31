@@ -59,7 +59,11 @@ import com.local.recipebook.domain.devices.ActiveKitchenTimer
 import com.local.recipebook.domain.devices.KitchenDeviceHub
 import com.local.recipebook.domain.export.*
 import com.local.recipebook.domain.ingest.*
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.NutritionSnapshot
+import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.WispyGhostButton
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -375,25 +379,38 @@ private fun BooksContentBody(
 
             if (recipes.isEmpty() && meals.isEmpty()) {
                 item {
+                    val chrome = LocalOverlayChrome.current
+                    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+                    val cardBorder = if (borderAlpha > 0f) {
+                        BorderStroke(
+                            OverlayChrome.InnerBorderWidth,
+                            tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f))
+                        )
+                    } else null
                     Surface(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        color = tokens.surface,
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, tokens.border)
+                        color = tokens.surface.copy(alpha = (chrome.itemFillAlpha + 0.25f).coerceIn(0.45f, 0.96f)),
+                        shape = RoundedCornerShape(chrome.cornerRadiusDp.dp),
+                        border = cardBorder
                     ) {
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Your ${brand.fullDisplayName} Library is Empty", color = tokens.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                "Your ${brand.fullDisplayName} Library is Empty",
+                                color = tokens.textPrimary,
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(
+                                WispyPrimaryButton(
+                                    text = "Scan QR",
                                     onClick = onQuickScanQr,
-                                    modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-                                ) {
-                                    Text("Scan QR", color = tokens.background, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                }
-                                OutlinedButton(onClick = onQuickImportFile, modifier = Modifier.weight(1f)) {
-                                    Text("Import File", color = tokens.accent, fontSize = 12.sp)
-                                }
+                                    modifier = Modifier.weight(1f)
+                                )
+                                WispyGhostButton(
+                                    text = "Import File",
+                                    onClick = onQuickImportFile,
+                                    modifier = Modifier.weight(1f)
+                                )
                             }
                         }
                     }
@@ -501,26 +518,7 @@ private fun BooksContentBody(
             }
         }
 
-        if (!isSelectionMode && !effectiveBusy) {
-            PulloutActionTab(
-                showDevices = layers.connectedKitchenEnabled,
-                hasActiveTimers = hasActiveTimers,
-                showUtilityDrawer = layers.utilityDrawerEnabled,
-                showMealPlanner = layers.mealPlannerEnabled,
-                showCart = layers.mealPlannerEnabled,
-                showShare = recipes.isNotEmpty(),
-                onOpenDevices = onOpenDevices,
-                onOpenUtilityDrawer = onOpenUtilityDrawer,
-                onOpenMealPlanner = onOpenMealPlanner,
-                onOpenCart = onOpenRunningList,
-                onShare = onOpenExportSheet,
-                onAdd = onOpenActionSheet,
-                onOpenLayers = onOpenLayers,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(bottom = 20.dp)
-            )
-        }
+
     }
 }
 
@@ -574,6 +572,16 @@ fun BooksScreen(
     onImportParsedRecipe: (Recipe) -> Unit,
     onImportRecipeBundle: (List<Recipe>, ImportDuplicateMode) -> Unit = { _, _ -> },
     onImportPackBundle: (RecipeTransferBundle, ImportDuplicateMode) -> Unit = { _, _ -> },
+    openAddHubTrigger: Int = 0,
+    tourNewShelfDialogTrigger: Int = 0,
+    tourDismissShelfDialogTrigger: Int = 0,
+    tourSaveDemoShelfTrigger: Int = 0,
+    tourOpenSearchTrigger: Int = 0,
+    tourCloseSearchTrigger: Int = 0,
+    tourSelectDemoRecipesTrigger: Int = 0,
+    tourClearSelectionTrigger: Int = 0,
+    tourDemoShelfTitle: String = "",
+    tourDemoShelfInclude: String = "",
     onOpenDevices: () -> Unit = {},
     onOpenLayers: () -> Unit,
     onOpenMealPlanner: () -> Unit,
@@ -610,6 +618,35 @@ fun BooksScreen(
     var isExcludeExpanded by remember(localStore) { mutableStateOf(localStore.loadExcludeFilterExpanded()) }
 
     var showNewShelfDialog by rememberSaveable { mutableStateOf(false) }
+    var savedRealShelvesBackup by remember { mutableStateOf<List<SmartShelf>?>(null) }
+
+    LaunchedEffect(tourNewShelfDialogTrigger) {
+        if (tourNewShelfDialogTrigger > 0) {
+            if (savedRealShelvesBackup == null) savedRealShelvesBackup = smartShelves
+            showNewShelfDialog = true
+        }
+    }
+    LaunchedEffect(tourSaveDemoShelfTrigger) {
+        if (tourSaveDemoShelfTrigger > 0) {
+            if (savedRealShelvesBackup == null) savedRealShelvesBackup = smartShelves
+            val demoShelf = SmartShelf(
+                id = "tour_demo_quick_weeknight",
+                title = tourDemoShelfTitle.ifBlank { "Quick Weeknight" },
+                includeQuery = tourDemoShelfInclude.ifBlank { "#quick, \$chicken" }
+            )
+            smartShelves = listOf(demoShelf) + smartShelves.filterNot { it.id == demoShelf.id }
+            showNewShelfDialog = false
+        }
+    }
+    LaunchedEffect(tourDismissShelfDialogTrigger) {
+        if (tourDismissShelfDialogTrigger > 0) {
+            showNewShelfDialog = false
+            savedRealShelvesBackup?.let { backup ->
+                smartShelves = backup
+                savedRealShelvesBackup = null
+            }
+        }
+    }
     var editingShelf by remember { mutableStateOf<SmartShelf?>(null) }
     var pendingDeleteShelf by remember { mutableStateOf<SmartShelf?>(null) }
     var organizingCollection by remember { mutableStateOf<Pair<String, List<Recipe>>?>(null) }
@@ -633,6 +670,18 @@ fun BooksScreen(
     var includeQuery by rememberSaveable { mutableStateOf("") }
     var isSearchExpanded by rememberSaveable { mutableStateOf(false) }
     var excludeQuery by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(tourOpenSearchTrigger) {
+        if (tourOpenSearchTrigger > 0) {
+            isSearchExpanded = true
+        }
+    }
+    LaunchedEffect(tourCloseSearchTrigger) {
+        if (tourCloseSearchTrigger > 0) {
+            isSearchExpanded = false
+            includeQuery = ""
+            excludeQuery = ""
+        }
+    }
     var favoritesOnlyFilter by rememberSaveable { mutableStateOf(false) }
     var showFilterSheet by rememberSaveable { mutableStateOf(false) }
     var showPinShelfDialog by rememberSaveable { mutableStateOf(false) }
@@ -650,9 +699,24 @@ fun BooksScreen(
     val isSelectionMode = selectedRecipeIds.isNotEmpty() || selectedMealIds.isNotEmpty()
 
     fun clearSelection() { selectedRecipeIds = emptySet(); selectedMealIds = emptySet(); activeBulkMode = null; showBulkDeleteConfirm = false }
+    LaunchedEffect(tourSelectDemoRecipesTrigger) {
+        if (tourSelectDemoRecipesTrigger > 0 && selectedRecipeIds.isEmpty()) {
+            selectedRecipeIds = recipes.take(2).map { it.id }.toSet()
+        }
+    }
+    LaunchedEffect(tourClearSelectionTrigger) {
+        if (tourClearSelectionTrigger > 0) {
+            clearSelection()
+        }
+    }
     BackHandler(enabled = isSelectionMode) { clearSelection() }
 
     var activeModal by rememberSaveable { mutableStateOf(ActiveModal.NONE) }
+    LaunchedEffect(openAddHubTrigger) {
+        if (openAddHubTrigger > 0) {
+            activeModal = ActiveModal.ACTION_SHEET
+        }
+    }
     var discardConfirmTarget by remember { mutableStateOf<ActiveModal?>(null) }
     var pendingDismissSession by remember { mutableStateOf<ActiveCookingSession?>(null) }
     var inspectedNutrition by remember { mutableStateOf<NutritionSnapshot?>(null) }
@@ -1069,7 +1133,9 @@ fun BooksScreen(
             recipes = recipes, meals = meals, recipesById = recipesById, smartShelves = smartShelves,
             availableCategories = availableCategories, availableMealNames = availableMealNames, availableLibraryTags = availableLibraryTags,
             organizingCollection = organizingCollection, previewMealId = previewMealId, previewRecipeByShelf = previewRecipeByShelf,
-            showNewShelfDialog = showNewShelfDialog, editingShelf = editingShelf, pendingDeleteShelf = pendingDeleteShelf,
+            showNewShelfDialog = showNewShelfDialog,
+            tourDemoShelfTitle = tourDemoShelfTitle,
+            tourDemoShelfInclude = tourDemoShelfInclude, editingShelf = editingShelf, pendingDeleteShelf = pendingDeleteShelf,
             showFilterSheet = showFilterSheet, includeQuery = includeQuery, excludeQuery = excludeQuery, favoritesOnlyFilter = favoritesOnlyFilter,
             filteredCount = filtered.size, showPinShelfDialog = showPinShelfDialog, draftShelfTitle = draftShelfTitle,
             showScanInbox = showScanInbox, scanQueueItems = scanQueueItems, pendingKeystoneRequest = pendingKeystoneRequest,

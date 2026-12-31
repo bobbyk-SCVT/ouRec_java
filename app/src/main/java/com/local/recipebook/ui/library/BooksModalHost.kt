@@ -65,6 +65,8 @@ internal data class BooksModalHostData(
     val previewMealId: String?,
     val previewRecipeByShelf: Map<String, String>,
     val showNewShelfDialog: Boolean,
+    val tourDemoShelfTitle: String = "",
+    val tourDemoShelfInclude: String = "",
     val editingShelf: SmartShelf?,
     val pendingDeleteShelf: SmartShelf?,
     val showFilterSheet: Boolean,
@@ -347,6 +349,9 @@ internal fun BooksModalHost(
 
     if (data.showNewShelfDialog) {
         ShelfConfigDialog(
+            brand = data.brand,
+            tourPrefillTitle = data.tourDemoShelfTitle,
+            tourPrefillInclude = data.tourDemoShelfInclude,
             existingShelf = null,
             ratingsEnabled = data.layers.ratingsEnabled,
             availableCollections = data.availableCategories,
@@ -359,6 +364,7 @@ internal fun BooksModalHost(
 
     data.editingShelf?.let { shelf ->
         ShelfConfigDialog(
+            brand = data.brand,
             existingShelf = shelf,
             ratingsEnabled = data.layers.ratingsEnabled,
             availableCollections = data.availableCategories,

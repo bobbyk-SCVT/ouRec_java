@@ -22,7 +22,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.WispyGhostButton
+import com.local.recipebook.ui.shared.WispyHairlineDivider
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.data.storage.ImportDuplicateMode
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -47,15 +57,17 @@ fun ImportActionSheet(
     onScanQrGallery: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        containerColor = tokens.surface
+    BrandedOverlayFrame(
+        brand = brand,
+        onDismiss = onDismiss,
+        heightFraction = 0.78f,
+        watermarkText = brand.fullDisplayName
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 28.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -72,7 +84,9 @@ fun ImportActionSheet(
                 TextButton(
                     onClick = onOpenApiKey,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.height(30.dp)
+                    modifier = Modifier
+                        .height(30.dp)
+                        .tourTarget(TourTargetId.IMPORT_SET_AI_KEY)
                 ) {
                     Text(
                         text = if (hasApiKey) "AI Key Set ✓" else "Set AI Key",
@@ -83,51 +97,17 @@ fun ImportActionSheet(
                 }
             }
 
-            Button(
+            WispyPrimaryButton(
+                text = "Scan with Camera",
                 onClick = onCameraScan,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CameraAlt,
-                    contentDescription = null,
-                    tint = tokens.background,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Scan with Camera",
-                    color = tokens.background,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            )
 
-            OutlinedButton(
+            WispyGhostButton(
+                text = "Import Whole Book (Queue)",
                 onClick = onImportWholeBook,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.5.dp, tokens.accent)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.MenuBook,
-                    contentDescription = null,
-                    tint = tokens.accent,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = "Import Whole Book (Queue)",
-                    color = tokens.accent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+                modifier = Modifier.fillMaxWidth().height(46.dp)
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -185,7 +165,7 @@ fun ImportActionSheet(
                 }
             }
 
-            HorizontalDivider(color = tokens.border)
+            WispyHairlineDivider()
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -307,7 +287,7 @@ fun CloneRecipeDialog(
                                     .clickable { onSelectRecipe(rec) },
                                 color = tokens.surfaceElevated,
                                 shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, tokens.border)
+                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                             ) {
                                 Column(
                                     modifier = Modifier.padding(10.dp),
@@ -623,7 +603,7 @@ private fun ImportGridTile(
             .clickable(onClick = onClick),
         color = tokens.surfaceElevated,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, tokens.border)
+        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     ) {
         Column(
             modifier = Modifier

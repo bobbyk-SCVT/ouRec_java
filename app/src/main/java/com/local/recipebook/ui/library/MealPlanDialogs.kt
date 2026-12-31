@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.MealCourseRole
 import com.local.recipebook.data.schema.MealSlot
@@ -438,7 +440,7 @@ internal fun MealPlanAddSideDialog(
                                         },
                                     color = tokens.surfaceElevated,
                                     shape = RoundedCornerShape(8.dp),
-                                    border = BorderStroke(1.dp, tokens.border)
+                                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                                 ) {
                                     Text(
                                         text = rec.title,

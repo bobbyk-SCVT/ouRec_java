@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.modules.WorkspaceLayers
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.domain.devices.ActiveKitchenTimer
@@ -67,7 +69,7 @@ internal fun LazyListScope.booksFlatSearchResultsItems(
                     .padding(horizontal = 16.dp),
                 color = tokens.surface,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, tokens.border)
+                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
             ) {
                 Text(
                     text = "No recipes match those filters.",
@@ -212,7 +214,7 @@ internal fun LazyListScope.booksListViewItems(
                         .clickable(onClick = onCreateNewMeal),
                     color = tokens.surface,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, tokens.border)
+                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                 ) {
                     Text(
                         text = "No meals yet — tap to bundle a main, sides, and a game plan.",

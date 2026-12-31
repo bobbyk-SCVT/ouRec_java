@@ -39,6 +39,7 @@ import com.local.recipebook.domain.nutrition.MealNutritionAggregator
 import com.local.recipebook.ui.shared.DayNutritionStrip
 import com.local.recipebook.ui.shared.NutritionCompactRow
 import com.local.recipebook.ui.shared.NutritionSnapshot
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.WispyHairlineDivider
 import com.local.recipebook.ui.shared.WispyItemSurface
@@ -523,14 +524,16 @@ internal fun MealPlanPlanTab(
                                                                 verticalAlignment = Alignment.CenterVertically,
                                                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                                                             ) {
+                                                                val chrome = LocalOverlayChrome.current
+                                                                val cardBorderAlpha = (chrome.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f)
                                                                 Surface(
-                                                                    color = tokens.surfaceElevated.copy(alpha = 0.65f),
-                                                                    shape = RoundedCornerShape(8.dp),
-                                                                    border = BorderStroke(
+                                                                    color = tokens.surfaceElevated.copy(alpha = (chrome.itemFillAlpha + 0.23f).coerceIn(0f, 1f)),
+                                                                    shape = RoundedCornerShape((chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp),
+                                                                    border = if (isEditingServings || cardBorderAlpha > 0f) BorderStroke(
                                                                         OverlayChrome.InnerBorderWidth,
                                                                         if (isEditingServings) tokens.accent.copy(alpha = 0.45f)
-                                                                        else tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)
-                                                                    )
+                                                                        else tokens.accent.copy(alpha = cardBorderAlpha)
+                                                                    ) else null
                                                                 ) {
                                                                     if (isEditingServings) {
                                                                         Row(

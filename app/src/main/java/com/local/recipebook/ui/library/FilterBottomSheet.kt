@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 
 private val QUICK_EXCLUDE_ALLERGENS = listOf(
     "\$peanuts",
@@ -182,7 +184,7 @@ fun FilterBottomSheet(
                             },
                             shape = RoundedCornerShape(8.dp),
                             color = tokens.surfaceElevated,
-                            border = BorderStroke(1.dp, tokens.border)
+                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                         ) {
                             Text(
                                 text = "${sigil.prefix} ${sigil.label}",

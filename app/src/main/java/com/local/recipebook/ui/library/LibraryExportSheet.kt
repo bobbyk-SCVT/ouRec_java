@@ -33,6 +33,7 @@ import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.domain.export.CookbookPdfExporter
 import com.local.recipebook.domain.export.RecipeExporter
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.WispyHairlineDivider
 import com.local.recipebook.ui.shared.WispyPrimaryButton
@@ -229,10 +230,13 @@ fun LibraryExportSheet(
         ExportFormat.WORDPRESS_REST_POST -> RecipeExporter.formatAsWordPressRestPost(selectedRecipes, brand)
     }
 
-    val wispyOutlineBorder = BorderStroke(
-        OverlayChrome.InnerBorderWidth,
-        tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)
-    )
+    val chrome = LocalOverlayChrome.current
+    val wispyOutlineBorder = if (chrome.hairlineBorderAlpha > 0f) {
+        BorderStroke(
+            OverlayChrome.InnerBorderWidth,
+            tokens.accent.copy(alpha = (chrome.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))
+        )
+    } else null
 
     BrandedOverlayFrame(
         brand = brand,

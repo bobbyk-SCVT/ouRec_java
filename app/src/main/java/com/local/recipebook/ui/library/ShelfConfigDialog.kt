@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -21,7 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.WispyGhostButton
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.data.storage.SmartShelf
@@ -37,6 +46,9 @@ private enum class ShelfPinTab(val label: String) {
 @Composable
 fun ShelfConfigDialog(
     existingShelf: SmartShelf?,
+    brand: BrandSkin = BrandSkin(),
+    tourPrefillTitle: String = "",
+    tourPrefillInclude: String = "",
     ratingsEnabled: Boolean,
     availableCollections: List<String> = emptyList(),
     availableMeals: List<Meal> = emptyList(),
@@ -46,10 +58,32 @@ fun ShelfConfigDialog(
     onDismiss: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
+    val chrome = LocalOverlayChrome.current
+    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+    val cardBorder = if (borderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     val isEditing = existingShelf != null
 
     var title by remember(existingShelf?.id) { mutableStateOf(existingShelf?.title ?: "") }
     var includeQuery by remember(existingShelf?.id) { mutableStateOf(existingShelf?.includeQuery ?: "") }
+
+    LaunchedEffect(tourPrefillTitle) {
+        if (tourPrefillTitle.isNotBlank()) {
+            title = ""
+            tourPrefillTitle.forEach { ch ->
+                title += ch
+                delay(if (ch == ',' || ch == ' ') 65L else 42L)
+            }
+        }
+    }
+    LaunchedEffect(tourPrefillInclude) {
+        if (tourPrefillInclude.isNotBlank()) {
+            includeQuery = ""
+            tourPrefillInclude.forEach { ch ->
+                includeQuery += ch
+                delay(if (ch == ',') 140L else 48L)
+            }
+        }
+    }
     var excludeQuery by remember(existingShelf?.id) { mutableStateOf(existingShelf?.excludeQuery ?: "") }
     var favoritesOnly by remember(existingShelf?.id) { mutableStateOf(existingShelf?.favoritesOnly ?: false) }
     var sortOrder by remember(existingShelf?.id) {
@@ -69,18 +103,12 @@ fun ShelfConfigDialog(
     val mealsById = remember(availableMeals) { availableMeals.associateBy { it.id } }
     val recipesById = remember(availableRecipes) { availableRecipes.associateBy { it.id } }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    BrandedOverlayFrame(
+        brand = brand,
+        onDismiss = onDismiss,
+        heightFraction = 0.88f,
+        watermarkText = brand.fullDisplayName
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            color = tokens.surface,
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, tokens.border)
-        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -107,7 +135,7 @@ fun ShelfConfigDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Shelf Title") },
+                    label = { Text("Shelf Title", modifier = Modifier.tourTarget(TourTargetId.SHELF_TITLE_INPUT)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -122,6 +150,7 @@ fun ShelfConfigDialog(
                     ) {
                         Text(
                             text = "ON THIS SHELF (PINNED)",
+                        modifier = Modifier.tourTarget(TourTargetId.SHELF_PINNED_SECTION),
                             color = tokens.accent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold
@@ -187,6 +216,7 @@ fun ShelfConfigDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "LIVE RULES (INCLUDE)",
+                        modifier = Modifier.tourTarget(TourTargetId.SHELF_INCLUDE_INPUT),
                         color = tokens.accent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -232,7 +262,7 @@ fun ShelfConfigDialog(
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 color = tokens.surfaceElevated,
-                                border = BorderStroke(1.dp, tokens.border)
+                                border = cardBorder
                             ) {
                                 Text(
                                     text = "${sigil.prefix} ${sigil.label}",
@@ -250,6 +280,7 @@ fun ShelfConfigDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "HIDE (EXCLUDE)",
+                    modifier = Modifier.tourTarget(TourTargetId.SHELF_EXCLUDE_INPUT),
                         color = tokens.timerActive,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -274,6 +305,7 @@ fun ShelfConfigDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = "SORT ORDER",
+                    modifier = Modifier.tourTarget(TourTargetId.SHELF_SORT_ORDER),
                         color = tokens.textSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
@@ -334,10 +366,13 @@ fun ShelfConfigDialog(
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = onDismiss) {
-                            Text("Cancel", color = tokens.textSecondary)
-                        }
-                        Button(
+                        WispyGhostButton(
+                            text = "Cancel",
+                            onClick = onDismiss
+                        )
+                        WispyPrimaryButton(
+                            text = if (isEditing) "Save Shelf" else "Create Shelf",
+                            modifier = Modifier.tourTarget(TourTargetId.SHELF_SAVE_BUTTON),
                             enabled = title.isNotBlank(),
                             onClick = {
                                 val updated = (existingShelf ?: SmartShelf(title = title.trim())).copy(
@@ -352,20 +387,12 @@ fun ShelfConfigDialog(
                                 )
                                 onSave(updated)
                                 onDismiss()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
-                        ) {
-                            Text(
-                                text = if (isEditing) "Save Shelf" else "Create Shelf",
-                                color = tokens.background,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                            }
+                        )
                     }
                 }
             }
         }
-    }
 
     if (showPinPicker) {
         ShelfPinPickerDialog(

@@ -13,7 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 
 enum class BulkEditMode {
     ORGANIZE,
@@ -34,8 +38,9 @@ fun BulkSelectionBar(
     val totalCount = selectedRecipeCount + selectedMealCount
 
     Surface(
+        modifier = Modifier.tourTarget(TourTargetId.BULK_BAR_CONTAINER),
         color = tokens.surfaceElevated,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalOverlayChrome.current.cornerRadiusDp.dp),
         border = BorderStroke(1.5.dp, tokens.accent),
         shadowElevation = 6.dp
     ) {
@@ -44,7 +49,7 @@ fun BulkSelectionBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconButton(onClick = onClear, modifier = Modifier.size(32.dp)) {
+            IconButton(onClick = onClear, modifier = Modifier.size(32.dp).tourTarget(TourTargetId.BULK_BAR_CLEAR)) {
                 Icon(Icons.Rounded.Close, "Clear selection", tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
             }
             Text(
@@ -54,18 +59,18 @@ fun BulkSelectionBar(
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.padding(end = 4.dp)
             )
-            IconButton(onClick = { onOpenMode(BulkEditMode.ORGANIZE) }, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = { onOpenMode(BulkEditMode.ORGANIZE) }, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_ORGANIZE)) {
                 Icon(Icons.AutoMirrored.Rounded.Label, "Organize shelves, collections, meals & tags", tint = tokens.accent, modifier = Modifier.size(19.dp))
             }
             if (ratingsEnabled) {
-                IconButton(onClick = onToggleFavoriteAll, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onToggleFavoriteAll, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_FAVORITE)) {
                     Icon(Icons.Rounded.Favorite, "Toggle favorite", tint = tokens.accent, modifier = Modifier.size(18.dp))
                 }
-                IconButton(onClick = { onOpenMode(BulkEditMode.RATE) }, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = { onOpenMode(BulkEditMode.RATE) }, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_RATE)) {
                     Icon(Icons.Rounded.Star, "Rate selected", tint = tokens.accent, modifier = Modifier.size(19.dp))
                 }
             }
-            IconButton(onClick = onDeleteSelected, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onDeleteSelected, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_DELETE)) {
                 Icon(
                     imageVector = Icons.Rounded.Delete,
                     contentDescription = "Delete selected",

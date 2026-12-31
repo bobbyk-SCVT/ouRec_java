@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.MealCourseRole
 import com.local.recipebook.data.schema.MealSlot
@@ -147,7 +149,7 @@ fun MealsSheet(
                 Surface(
                     color = tokens.surfaceElevated,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, tokens.border),
+                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -180,7 +182,7 @@ fun MealsSheet(
                         Surface(
                             color = tokens.surfaceElevated,
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, tokens.border),
+                            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -272,7 +274,7 @@ fun MealsSheet(
                                     Surface(
                                         color = tokens.surface,
                                         shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, tokens.border)
+                                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                                     ) {
                                         Text(
                                             text = "Combined: ${totals.calories} kcal • ${totals.proteinGrams}g P • ${totals.carbsGrams}g C • ${totals.fatGrams}g F",
@@ -404,7 +406,7 @@ private fun MealEditorDialog(
                             Surface(
                                 color = tokens.surfaceElevated,
                                 shape = RoundedCornerShape(8.dp),
-                                border = BorderStroke(1.dp, tokens.border)
+                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -529,7 +531,7 @@ private fun MealEditorDialog(
                                     },
                                 color = tokens.surfaceElevated,
                                 shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, tokens.border)
+                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(rec.title, color = tokens.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)

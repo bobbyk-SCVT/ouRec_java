@@ -34,7 +34,7 @@ sealed interface UpdateCheckResult {
 }
 
 object AppUpdateChecker {
-    const val VERSION_JSON_URL = "https://drive.google.com/uc?export=download&id=1xLiy01qC3ghquN0WoQfmXya4U6We0II7"
+    const val VERSION_JSON_URL = "https://ourecipes.bluemoondesignvt.com/version.json"
 
     private const val PREFS_NAME = "app_update_prefs"
     private const val KEY_LAST_AUTO_CHECK_MS = "last_auto_check_ms"

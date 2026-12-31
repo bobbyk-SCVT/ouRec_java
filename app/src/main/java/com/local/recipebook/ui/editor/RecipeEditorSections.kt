@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.EquipmentItem
 import com.local.recipebook.data.schema.IngredientItem
 import com.local.recipebook.data.schema.Meal
@@ -156,7 +158,7 @@ fun OrganizationSection(
             .clickable { showSheet = true },
         color = tokens.surface,
         shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, tokens.border)
+        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     ) {
         Row(
             modifier = Modifier
@@ -537,7 +539,7 @@ fun EquipmentEditorSection(
             Surface(
                 color = tokens.surface,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, tokens.border)
+                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -675,7 +677,7 @@ fun IngredientEditorSection(
             Surface(
                 color = tokens.surface,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, tokens.border)
+                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
             ) {
                 Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -973,7 +975,7 @@ fun StepEditorSection(
                         .clickable { activeStepIndex = index },
                     color = tokens.surface,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, tokens.border)
+                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                 ) {
                     Row(
                         modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),

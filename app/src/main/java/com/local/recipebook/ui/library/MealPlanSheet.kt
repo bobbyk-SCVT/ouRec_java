@@ -34,13 +34,16 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.data.storage.OngoingGroceryItem
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
 import com.local.recipebook.ui.shared.NutritionDetailDialog
 import com.local.recipebook.ui.shared.NutritionSnapshot
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
 import java.text.DecimalFormat
 import java.time.LocalDate
@@ -278,13 +281,15 @@ fun MealPlanSheet(
                 }
 
                 // Calendar strip stays visible across all 3 tabs to prevent UI jumping
+                val chrome = LocalOverlayChrome.current
+                val cardBorderAlpha = (chrome.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f)
                 Surface(
-                    color = tokens.surface.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(
+                    color = tokens.surface.copy(alpha = (chrome.itemFillAlpha + 0.23f).coerceIn(0f, 1f)),
+                    shape = RoundedCornerShape((chrome.cornerRadiusDp * 0.55f).coerceIn(4f, 18f).dp),
+                    border = if (cardBorderAlpha > 0f) BorderStroke(
                         OverlayChrome.InnerBorderWidth,
-                        tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)
-                    ),
+                        tokens.accent.copy(alpha = cardBorderAlpha)
+                    ) else null,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -319,16 +324,19 @@ fun MealPlanSheet(
                     SegmentedButton(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
+                        modifier = Modifier.tourTarget(TourTargetId.PLANNER_TAB_PLAN),
                         shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
                     ) { Text("7-Day Plan", fontSize = 12.sp) }
                     SegmentedButton(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
+                        modifier = Modifier.tourTarget(TourTargetId.PLANNER_TAB_GROCERIES),
                         shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
                     ) { Text("Groceries ($totalGroceryCount)", fontSize = 12.sp) }
                     SegmentedButton(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
+                        modifier = Modifier.tourTarget(TourTargetId.PLANNER_TAB_SURPRISE),
                         shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
                     ) { Text("Surprise Me", fontSize = 12.sp) }
                 }

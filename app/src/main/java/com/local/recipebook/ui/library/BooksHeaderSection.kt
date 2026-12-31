@@ -31,7 +31,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.storage.LibraryViewMode
 import com.local.recipebook.ui.shared.BrandHeader
 
@@ -147,6 +149,7 @@ fun BooksHeaderSection(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(searchFocusRequester)
+                        .tourTarget(TourTargetId.SEARCH_INPUT_FIELD)
                         .onFocusChanged { focusState ->
                             if (focusState.isFocused) {
                                 searchHasBeenFocused = true
@@ -219,7 +222,10 @@ fun BooksHeaderSection(
                 trailingContent = if (hasLibraryItems) {
                     {
                         Box(contentAlignment = Alignment.TopEnd) {
-                            IconButton(onClick = { onSearchExpandedChange(true) }) {
+                            IconButton(
+                                onClick = { onSearchExpandedChange(true) },
+                                modifier = Modifier.tourTarget(TourTargetId.SEARCH_ICON_BUTTON)
+                            ) {
                                 Icon(
                                     Icons.Rounded.Search,
                                     "Search library",

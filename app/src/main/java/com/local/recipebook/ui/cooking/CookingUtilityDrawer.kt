@@ -42,6 +42,7 @@ import com.local.recipebook.domain.math.UnitConverter
 import com.local.recipebook.domain.subs.IngredientSwap
 import com.local.recipebook.domain.subs.SubstitutionEngine
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.WispyHairlineDivider
 import com.local.recipebook.ui.shared.WispyItemSurface
@@ -374,7 +375,7 @@ fun CookingUtilityDrawer(
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
                                                     color = tokens.surfaceElevated.copy(alpha = 0.65f),
-                                                    border = BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)),
+                                                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
                                                         .clickable { showIngredientMenu = true }
@@ -426,11 +427,11 @@ fun CookingUtilityDrawer(
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = tokens.surfaceElevated.copy(alpha = 0.65f),
-                                                border = BorderStroke(
+                                                border = if (isIngredientCustom || showDensityEditor || LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(
                                                     OverlayChrome.InnerBorderWidth,
                                                     if (isIngredientCustom || showDensityEditor) tokens.accent.copy(alpha = 0.45f)
-                                                    else tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)
-                                                ),
+                                                    else tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))
+                                                ) else null,
                                                 modifier = Modifier.clickable(enabled = onUpdateDensityOverride != null) {
                                                     showDensityEditor = !showDensityEditor
                                                 }
@@ -532,7 +533,7 @@ fun CookingUtilityDrawer(
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = tokens.accent.copy(alpha = OverlayChrome.PrimaryFillAlpha),
-                                                border = BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = OverlayChrome.PrimaryBorderAlpha)),
+                                                border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 1.9f).coerceIn(0f, 1f))) else null,
                                                 modifier = Modifier.weight(0.26f)
                                             ) {
                                                 Box(
@@ -1072,7 +1073,7 @@ private fun UnitDropdownButton(
         Surface(
             shape = RoundedCornerShape(8.dp),
             color = tokens.surfaceElevated.copy(alpha = 0.65f),
-            border = BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = OverlayChrome.CardBorderAlpha)),
+            border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null,
             modifier = Modifier.fillMaxWidth().clickable(onClick = onExpand)
         ) {
             Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {

@@ -49,7 +49,9 @@ import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.modules.WorkspaceLayers
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.data.storage.CoverArtConfig
@@ -644,7 +646,15 @@ internal fun LazyListScope.booksShelfViewItems(
                                 }
                                 IconButton(
                                     onClick = { onEditShelf(shelf) },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .then(
+                                            if (shelf.id == "tour_demo_quick_weeknight") {
+                                                Modifier.tourTarget(TourTargetId.NEW_SHELF_GEAR_BUTTON)
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Settings,
@@ -1069,7 +1079,8 @@ internal fun LazyListScope.booksShelfViewItems(
             Surface(
                 onClick = onOpenNewShelfDialog,
                 color = Color.Transparent,
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.tourTarget(TourTargetId.ADD_SHELF_BUTTON)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),

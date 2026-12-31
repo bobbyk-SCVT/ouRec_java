@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.format.QuantityFormatter
 import com.local.recipebook.core.modules.WorkspaceLayers
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.IngredientItem
 import com.local.recipebook.data.schema.ProcedureStep
 import com.local.recipebook.domain.math.EquipmentConverter
@@ -65,7 +67,7 @@ fun FocusStepCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         color = tokens.surfaceElevated,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(LocalOverlayChrome.current.cornerRadiusDp.dp),
         border = BorderStroke(
             1.5.dp,
             when {
@@ -184,7 +186,7 @@ fun FocusStepCard(
                 Surface(
                     color = tokens.surface,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, tokens.border)
+                    border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                 ) {
                     Column(
                         modifier = Modifier

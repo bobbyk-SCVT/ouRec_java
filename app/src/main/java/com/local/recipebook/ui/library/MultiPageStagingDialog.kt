@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.OverlayChrome
 
 @Composable
 fun MultiPageStagingDialog(
@@ -90,7 +92,7 @@ fun MultiPageStagingDialog(
                     Surface(
                         color = tokens.surfaceElevated,
                         shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, tokens.border)
+                        border = if (LocalOverlayChrome.current.hairlineBorderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (LocalOverlayChrome.current.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f))) else null
                     ) {
                         Text(
                             text = "No pages queued yet. Tap \"Snap Page\" or \"Add Photos\" below to start.",

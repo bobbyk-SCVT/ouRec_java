@@ -31,6 +31,7 @@ import com.local.recipebook.core.source.EgressPolicy
 import com.local.recipebook.core.source.LibrarySource
 import com.local.recipebook.core.source.SourceKind
 import com.local.recipebook.core.source.TempSandboxLibrarySource
+import com.local.recipebook.core.tour.TourFixtures
 import com.local.recipebook.core.theme.BuiltInThemes
 import com.local.recipebook.data.schema.ActiveCookingSession
 import com.local.recipebook.data.schema.Meal
@@ -118,6 +119,27 @@ class RecipeBookAppState(
     var returnToMealPlanner by mutableStateOf(false)
     var showMealsSheet by mutableStateOf(false)
     var showBrandSettingsSheet by mutableStateOf(false)
+    var openAddHubTrigger by mutableStateOf(0)
+    // Driven by GuidedTourOverlay during create_custom_shelf tour (tempStore only)
+    var tourNewShelfDialogTrigger by mutableStateOf(0)
+    var tourDismissShelfDialogTrigger by mutableStateOf(0)
+    var tourSaveDemoShelfTrigger by mutableStateOf(0)
+    var tourDemoShelfTitle by mutableStateOf("")
+    var tourDemoShelfInclude by mutableStateOf("")
+    fun openNewShelfForTour() { tourNewShelfDialogTrigger++ }
+    fun dismissNewShelfForTour() { tourDismissShelfDialogTrigger++ }
+    fun saveDemoShelfForTour() { tourSaveDemoShelfTrigger++ }
+    var tourOpenSearchTrigger by mutableStateOf(0)
+    var tourCloseSearchTrigger by mutableStateOf(0)
+    fun openSearchForTour() { tourOpenSearchTrigger++ }
+    fun closeSearchForTour() { tourCloseSearchTrigger++ }
+    var tourSelectDemoRecipesTrigger by mutableStateOf(0)
+    var tourClearSelectionTrigger by mutableStateOf(0)
+    fun selectDemoRecipesForTour() { tourSelectDemoRecipesTrigger++ }
+    fun clearSelectionForTour() { tourClearSelectionTrigger++ }
+    fun openAddHub() {
+        openAddHubTrigger++
+    }
 
     var externalImportBusyLabel by mutableStateOf<String?>(null)
     var externalImportError by mutableStateOf<String?>(null)
@@ -148,7 +170,7 @@ class RecipeBookAppState(
         if (isSandboxTourActive) return
         savedLocalSource = activeSource
         val tempStore = TempSandboxLibrarySource(
-            seedRecipes = recipes,
+            seedRecipes = TourFixtures.mergeWithUserLibrary(recipes),
             seedMeals = meals,
             baseLabel = "Guided Sandbox Clone"
         )
