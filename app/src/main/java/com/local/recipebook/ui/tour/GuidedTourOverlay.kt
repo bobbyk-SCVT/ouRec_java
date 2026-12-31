@@ -162,13 +162,13 @@ fun GuidedTourOverlay(
             return@LaunchedEffect
         }
         typedBody = ""
-        delay(20L)
+        delay(120L)
         step.body.forEach { ch ->
             typedBody += ch
             val beat = when (ch) {
-                '.', '!', '?' -> 18L
-                ',', '—', ':' -> 10L
-                else -> 2L
+                '.', '!', '?' -> 240L
+                ',', '—', ':' -> 130L
+                else -> 62L
             }
             delay(beat)
         }
@@ -202,10 +202,13 @@ fun GuidedTourOverlay(
         // 1. Full-screen soft scrim (visual only — touch blocking is handled strictly outside the spotlight)
         val allowLiveShelfSwipe = step.id == "shelf_peek" ||
                 step.id == "snd_voice_picker" ||
+                step.id.startsWith("ob_bulk_") ||
+                step.id.startsWith("ms_") ||
                 step.targetId == TourTargetId.SEARCH_INPUT_FIELD ||
                 step.targetId == TourTargetId.DEVICES_VOICE_PICKER ||
                 step.targetId == TourTargetId.DEVICES_SPOKEN_ALERTS ||
-                step.targetId == TourTargetId.DEVICES_HANDS_FREE
+                step.targetId == TourTargetId.DEVICES_HANDS_FREE ||
+                (step.targetId?.name?.startsWith("BULK_BAR_") == true)
 
         Canvas(
             modifier = Modifier
