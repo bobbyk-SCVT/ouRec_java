@@ -51,7 +51,7 @@ Every cornerstone `.kt` file begins with this structured block:
 | `domain/devices/LocalChimeServer.kt` | `com.local.recipebook.domain.devices` | Local HTTP server serving chime audio to Cast devices | LAN-only, local assets only. |
 | `domain/devices/TimerAlarmReceiver.kt` | `com.local.recipebook.domain.devices` | Broadcast receiver for exact background timer alarms | Delegates UI/state updates cleanly back to hub. |
 | `ui/AppNavigation.kt` | `com.local.recipebook.ui` | Top-level router, `overlayReturnStack`, `GlobalPulloutActionTab`, hosts `SharedIntakeSheet` | Keeps all wispy overlays mutually exclusive. |
-| `ui/shared/SharedIntakeSheet.kt` | `com.local.recipebook.ui.shared` | 4-bucket wispy triage sheet (`Grocery`, `Recipes`, `Planning`, `Brain Data`) | Uses `BrandedOverlayFrame`; delegates all writes to callbacks in `AppNavigation.kt`. |
+| `ui/shared/SharedIntakeSheet.kt` | `com.local.recipebook.ui.shared` | 4-bucket wispy triage dialog (`Grocery`, `Recipes`, `Planning`, `Brain Data`) | Uses `BrandedOverlayFrame`; delegates all writes to callbacks in `AppNavigation.kt`. |
 | `ui/cooking/CookingScreen.kt` | `com.local.recipebook.ui.cooking` | Single-recipe active cooking mode | Uses `BomHeader`, `StepCards`, `CookingUtilityDrawer`. |
 | `ui/cooking/MealCookingScreen.kt` | `com.local.recipebook.ui.cooking` | Multi-course orchestrated meal cooking timeline | Uses `MealTimelineBuilder` and `KitchenDeviceHub`. |
 | `ui/cooking/CookingUtilityDrawer.kt` | `com.local.recipebook.ui.cooking` | Slide-out kitchen tools drawer (timers, conversions, subs, notes) | Reuses `domain/math` and `domain/subs` engines. |
@@ -90,10 +90,13 @@ Every cornerstone `.kt` file begins with this structured block:
 3. **Wispy, Mutually Exclusive Overlays:** All wispy overlays use `BrandedOverlayFrame`, respect `overlayReturnStack` and `BackHandler` (Predictive Back safe on API 36+), and keep only **one** active focus/overlay elevated at a time.
 4. **Unified Branding & Global Visual Feel:** Brand identity, colors, and surface feel (corner radii, card alpha, scrims, border weights, backdrop/emblem styles) flow from `BrandSkin.kt`, `ThemeTokens.kt`, and `CoverArtConfig` (configured in `BrandSettingsSheet.kt`)—never hardcoded per screen.
 5. **Plain-Language, Zero-Jargon UI (Accessibility First):** All labels, buttons, empty states, and prompts use everyday, conversational wording anyone can understand. Remove hurdles with clearer wording and sensible defaults.
+6. **Single Modal Style (Fixed, Scrollable Dialog Only):** All popups, sheets, and configuration panels use the standard fixed, scrollable dialog (`BrandedOverlayFrame` / `Dialog`). Do NOT introduce drag-up bottom sheets (`ModalBottomSheet`); convert legacy drag-up sheet files incrementally to fixed scrollable dialogs when touched.
 
 ---
 
 ## 4. Rollout Status
 - [x] **Step 1 — Structure Engine:** `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` placed inside `app/src/main/java/`, `newRelease.ps1` and `debugCommit.ps1` unified on `git subtree push`.
 - [x] **Step 2 — Design Constitution & Registry Backfill:** Locked in the Design & Function Constitution, Living Directives rule, Unified Branding & Global Visual Feel, and Plain-Language Accessibility; registered all cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/`.
-- [ ] **Step 3 — Next Initiative (Ready for Negotiation):** Pick the next feature or polish pass with the user (or run an incremental `ARCH CONTRACT` comment pass on individual files as they are touched).
+- [x] **Step 3 (Agenda Locked) — Single Modal Style Rule:** Added *Fixed, Scrollable Dialog Only* (retiring drag-up bottom sheets) to Section 3B of `ARCHITECTURE_LEDGER.md`.
+- [ ] **Step 3A — Unified Branding, Plain-Language & Modal Audit:** Inspect `BrandSkin.kt`, `ThemeTokens.kt`, `AppTheme.kt`, `BrandSettingsSheet.kt`, `BrandedOverlayFrame.kt`, `FilterBottomSheet.kt`, `SharedIntakeSheet.kt`, and `ShelfConfigDialog.kt` (first batch on resync).
+- [ ] **Step 3B — Backfill `ARCH CONTRACT` Headers:** Comment-only header pass across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/`.
