@@ -212,7 +212,7 @@ fun GuidedTourOverlay(
                 .fillMaxSize()
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .then(
-                    if (!allowLiveShelfSwipe || paddedRect == null) {
+                    if (!allowLiveShelfSwipe) {
                         Modifier.pointerInput(step.id) {
                             detectTapGestures { /* Swallow taps when live pass-through is disabled */ }
                         }
