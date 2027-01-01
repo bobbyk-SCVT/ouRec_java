@@ -116,7 +116,7 @@ object RecipeQrCodec {
     fun createQrPngUri(context: Context, bitmap: Bitmap, fileSlug: String): Result<Pair<Uri, String>> = runCatching {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val safeName = fileSlug.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "recipe_qr" }
-        val fileName = "${safeName}_qr.png"
+        val fileName = "${safeName}-qr.png"
         val file = File(dir, fileName)
         file.outputStream().use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)

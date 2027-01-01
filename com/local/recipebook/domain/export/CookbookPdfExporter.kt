@@ -60,7 +60,9 @@ object CookbookPdfExporter {
         brand: BrandSkin,
         accentColorInt: Int,
         coverImagePath: String? = null,
-        coverArtConfig: CoverArtConfig? = null
+        coverArtConfig: CoverArtConfig? = null,
+        includeNotes: Boolean = false,
+        redactPrivateNotes: Boolean = true
     ): Result<Pair<Uri, String>> = runCatching {
         require(recipes.isNotEmpty()) { "No recipes selected to export." }
         val resolvedConfig = coverArtConfig ?: LocalRecipeStore(context).loadCoverArtConfig()
@@ -73,7 +75,7 @@ object CookbookPdfExporter {
             .replace(Regex("[^a-z0-9]+"), "_")
             .trim('_')
             .ifBlank { "cookbook" }
-        val fileName = "${safeSlug}_cookbook.pdf"
+        val fileName = RecipeExporter.buildStandardFileName(brand, bookTitle, "pdf")
         val outFile = File(exportDir, fileName)
 
         FileOutputStream(outFile).use { out ->
@@ -84,6 +86,8 @@ object CookbookPdfExporter {
                 accentColorInt = accentColorInt,
                 coverImagePath = resolvedCoverPath,
                 coverArtConfig = resolvedConfig,
+                includeNotes = includeNotes,
+                redactPrivateNotes = redactPrivateNotes,
                 outputStream = out
             )
         }
@@ -100,7 +104,9 @@ object CookbookPdfExporter {
         brand: BrandSkin,
         accentColorInt: Int,
         coverImagePath: String? = null,
-        coverArtConfig: CoverArtConfig? = null
+        coverArtConfig: CoverArtConfig? = null,
+        includeNotes: Boolean = false,
+        redactPrivateNotes: Boolean = true
     ): Result<Unit> = runCatching {
         require(recipes.isNotEmpty()) { "No recipes selected to export." }
         val resolvedConfig = coverArtConfig ?: LocalRecipeStore(context).loadCoverArtConfig()
@@ -115,6 +121,8 @@ object CookbookPdfExporter {
                 accentColorInt = accentColorInt,
                 coverImagePath = resolvedCoverPath,
                 coverArtConfig = resolvedConfig,
+                includeNotes = includeNotes,
+                redactPrivateNotes = redactPrivateNotes,
                 outputStream = out
             )
         } ?: error("Unable to open destination PDF file.")
@@ -127,6 +135,8 @@ object CookbookPdfExporter {
         accentColorInt: Int,
         coverImagePath: String?,
         coverArtConfig: CoverArtConfig,
+        includeNotes: Boolean,
+        redactPrivateNotes: Boolean,
         outputStream: java.io.OutputStream
     ) {
         val pdf = PdfDocument()
@@ -175,7 +185,9 @@ object CookbookPdfExporter {
                 inkDark = inkDark,
                 inkMuted = inkMuted,
                 paperTint = paperTint,
-                ruleGray = ruleGray
+                ruleGray = ruleGray,
+                includeNotes = includeNotes,
+                redactPrivateNotes = redactPrivateNotes
             )
         }
 
@@ -525,7 +537,9 @@ object CookbookPdfExporter {
         inkDark: Int,
         inkMuted: Int,
         paperTint: Int,
-        ruleGray: Int
+        ruleGray: Int,
+        includeNotes: Boolean,
+        redactPrivateNotes: Boolean
     ): Int {
         var pageNum = startingPageNumber
         var pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNum).create()
@@ -754,6 +768,23 @@ object CookbookPdfExporter {
             canvas.drawText("KITCHEN NOTES & ADJUSTMENTS:", MARGIN_LEFT + 8f, notesTop + 13f, notesLabelPaint)
 
             var lineY = notesTop + 26f
+            val printableNotes = if (includeNotes) {
+                if (redactPrivateNotes) recipe.notes.filterNot { it.isPrivate } else recipe.notes
+            } else emptyList()
+            if (printableNotes.isNotEmpty()) {
+                val noteBodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = inkDark
+                    textSize = 9.5f
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+                }
+                printableNotes.forEach { note ->
+                    if (lineY < notesBottom - 16f) {
+                        val tag = note.type.trim().uppercase().ifBlank { "NOTE" }
+                        val line = "• [$tag] ${note.text.trim()}"
+                        lineY += drawWrappedText(canvas, line, MARGIN_LEFT + 8f, lineY - 8f, CONTENT_WIDTH - 16f, noteBodyPaint) + 4f
+                    }
+                }
+            }
             while (lineY < notesBottom - 6f) {
                 canvas.drawLine(MARGIN_LEFT + 8f, lineY, PAGE_WIDTH - MARGIN_RIGHT - 8f, lineY, rulePaint)
                 lineY += 14f

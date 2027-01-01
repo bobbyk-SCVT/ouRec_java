@@ -34,14 +34,14 @@ Every cornerstone `.kt` file begins with this structured block:
 ---
 
 ## 3. Hard Invariants & Design Constitution (Never Break Without Negotiation)
-- **3A:** Explicit formats bypass triage; immediate `filesDir` URI copy; Local-First & Private; opt-in Gemini Vision; Effortless I/O; Modular & Reuse-First; Zero System Barriers (`SmartShelf`); release notes on filesystem; directives inside `app/src/main/java/`; Living Directives.
-- **3B:**
-  - Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case);
-  - Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`);
-  - Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`);
-  - Plain-Language Zero-Jargon UI;
-  - **Single Modal Style (Fixed, Scrollable Dialog Only)**;
-  - **Rule 3B.7 — Unified Tag & Sigil Input (`SigilOmniField`):** Single-line input with left sigil selector dropdown (`# Tag`, `& Collection`, `@ Meal`, `+ Shelf`, `$ Ingredient`, `% Equipment`), prominent filled inline `+` button, removable applied chips, and floating live-suggestion hint cloud.
+- **3A (Architecture & Privacy):** Explicit formats bypass triage; immediate `filesDir` URI copy; Local-First & Private; opt-in Gemini Vision; Effortless I/O; Modular & Reuse-First; Zero System Barriers (`SmartShelf`); release notes on filesystem; directives inside `app/src/main/java/`; Living Directives.
+- **3B (Design & Interaction):** Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case); Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`); Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`); Plain-Language Zero-Jargon UI; **Single Modal Style (Fixed, Scrollable Dialog Only)**; **Rule 3B.7 (`SigilOmniField`)**.
+- **3C (File I/O & Export/Import Pipeline Rules):**
+  1. **Single Intake Boundary (`RecipeIntakePipeline`):** Every incoming file, archive, or clipboard payload passes through `sniffBytes` / `stripBom` before parsing. Explicit structured formats (`.zip`, `.json`, `.xml`, `brand.bookExtension`) bypass generic text-paste triage.
+  2. **Legacy Normalization & ID Remapping:** `RecipeExporter.importBundleFromUri` always remaps recipe/meal IDs (preserving internal `MealSlot.recipeId` links via `idRemap`) and normalizes blank note `id`/`type`/`date` fields.
+  3. **Privacy-First Egress Default:** Every export/share surface defaults to `includeNotes = false, redactPrivateNotes = true` (Shareable/Clean) unless explicitly overridden.
+  4. **QR Safety Invariant:** `RecipeQrCodec` never emits `Word:` URI-like prefixes on line 1 and never embeds `recipe.notes`.
+  5. **Filename Convention:** Exported files follow `<brand-slug>-<export-slug>-<YYYY-MM-DD>.<ext>` via `RecipeExporter.buildStandardFileName`.
 
 ---
 
@@ -50,7 +50,7 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 2 — Design Constitution & Registry Backfill:** Locked in the Design & Function Constitution and registered all cornerstone modules.
 - [x] **Step 3 (A–D) — Single Modal Style, Branding & Warning Cleanup:** Standardized `BrandedOverlayFrame`, wired `chrome.cornerRadiusDp`, cleaned jargon/Title Case, cleared all icon deprecation warnings.
 - [x] **Step 4 (A–B) — `ARCH CONTRACT` Backfill Complete:** All 22 cornerstone files across domain and UI carry `ARCH CONTRACT` headers.
-- [x] **Step 5A — Directive & Shared Component (`SigilOmniField.kt`):** Locked **Rule 3B.7** into `ARCHITECTURE_LEDGER.md` and built `ui/shared/SigilOmniField.kt`.
-- [x] **Step 5B & 5B.2 — Primary Callers & Compact v2:** Migrated `OrganizeModalSheet.kt`, `FilterBottomSheet.kt`, and `ShelfConfigDialog.kt` to compact single-line `SigilOmniField` v2 with floating hint cloud.
-- [x] **Step 5C — Sitewide Sweep Complete:** Migrated `ImportCookbookDialog.kt` Apply-to-all input to `SigilOmniField`, converted `OrganizationSection` in `RecipeEditorSections.kt` from `ModalBottomSheet` to `BrandedOverlayFrame`, and wired `chrome.cornerRadiusDp` + calm copy in `BooksHeaderSection.kt`.
-- [ ] **Step 6 — Next Initiative (Open):** Ready for your next feature or refinement!
+- [x] **Step 5 (A–C) — `SigilOmniField` v2 Sitewide Sweep Complete:** Built Rule 3B.7 and migrated `OrganizeModalSheet`, `FilterBottomSheet`, `ShelfConfigDialog`, `ImportCookbookDialog`, `RecipeEditorSections`, and `BooksHeaderSection`.
+- [x] **Step 6A — Full I/O Pipeline Audit:** Audited `RecipeExporter`, `CookbookPdfExporter`, `RecipeQrCodec`, and `BooksModalHost`; identified XML import gap, PDF notes privacy gap, and filename inconsistencies.
+- [x] **Step 6B — I/O Pipeline Rules & Fixes:** Locked **Section 3C** rules into `ARCHITECTURE_LEDGER.md`, added `<recipeBook>` XML import to `RecipeExporter.kt`, added `includeNotes`/`redactPrivateNotes` rendering to `CookbookPdfExporter.kt`, and aligned PDF/QR export filenames.
+- [ ] **Step 7 — Next Initiative (Open):** Ready for your next feature or refinement!

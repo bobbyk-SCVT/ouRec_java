@@ -491,7 +491,10 @@ object RecipeExporter {
                     }
                 }
                 IntakeKind.JSON_PAYLOAD -> RecipeIntakePipeline.stripBom(bytes.toString(Charsets.UTF_8))
-                IntakeKind.XML_PAYLOAD -> error("XML recipe import is not supported by bundle importer yet.")
+                IntakeKind.XML_PAYLOAD -> {
+                    val xmlText = RecipeIntakePipeline.stripBom(bytes.toString(Charsets.UTF_8))
+                    return@runCatching parseXmlRecipeBook(xmlText)
+                }
                 IntakeKind.PLAIN_TEXT_FALLBACK -> error("Selected file does not contain JSON recipe data.")
             }
         }?.trim() ?: error("Could not read selected file.")
@@ -595,5 +598,206 @@ object RecipeExporter {
         val needsQuotes = safe.contains(',') || safe.contains('"') || safe.contains('\n') || safe.contains('\r')
         val escaped = safe.replace("\"", "\"\"")
         return if (needsQuotes) "\"$escaped\"" else escaped
+    }
+
+    private fun parseXmlRecipeBook(xml: String): RecipeTransferBundle {
+        val parser = android.util.Xml.newPullParser().apply {
+            setInput(xml.reader())
+        }
+        val recipes = mutableListOf<Recipe>()
+        var bundleTitle = "XML Imports"
+
+        var currentId = ""
+        var currentDifficulty = "Medium"
+        var currentCollection = "XML Imports"
+        var currentTitle = ""
+        var currentSubtitle = ""
+        var currentServings = 4
+        var currentPrep = 0
+        var currentCook = 0
+        var currentNutrition: com.local.recipebook.data.schema.NutritionEstimate? = null
+        val currentTags = mutableListOf<String>()
+        val currentNotes = mutableListOf<RecipeNote>()
+        val currentIngredients = mutableListOf<com.local.recipebook.data.schema.IngredientItem>()
+        val currentEquipment = mutableListOf<com.local.recipebook.data.schema.EquipmentItem>()
+        val currentSteps = mutableListOf<com.local.recipebook.data.schema.ProcedureStep>()
+
+        var activeTag = ""
+        var attrId = ""
+        var attrQty = 1.0
+        var attrUnit = ""
+        var attrCategory = ""
+        var attrPrepNote = ""
+        var attrRole = ""
+        var attrSpecNote = ""
+        var attrStepNum = 1
+        var attrStepTitle = ""
+        var attrTimerSec = 0
+        var attrTimerLabel = ""
+        var attrNoteType = "note"
+        var attrNoteDate = ""
+        var attrNoteStepRef: Int? = null
+        var attrNotePrivate = false
+        var inRecipe = false
+        val now = System.currentTimeMillis()
+
+        var event = parser.eventType
+        while (event != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            when (event) {
+                org.xmlpull.v1.XmlPullParser.START_TAG -> {
+                    activeTag = parser.name.orEmpty()
+                    when (activeTag) {
+                        "recipeBook" -> {
+                            bundleTitle = parser.getAttributeValue(null, "title")?.takeIf { it.isNotBlank() } ?: bundleTitle
+                        }
+                        "recipe" -> {
+                            inRecipe = true
+                            currentId = parser.getAttributeValue(null, "id").orEmpty()
+                            currentDifficulty = parser.getAttributeValue(null, "difficulty")?.takeIf { it.isNotBlank() } ?: "Medium"
+                            currentCollection = "XML Imports"
+                            currentTitle = ""
+                            currentSubtitle = ""
+                            currentServings = 4
+                            currentPrep = 0
+                            currentCook = 0
+                            currentNutrition = null
+                            currentTags.clear()
+                            currentNotes.clear()
+                            currentIngredients.clear()
+                            currentEquipment.clear()
+                            currentSteps.clear()
+                        }
+                        "yield" -> if (inRecipe) {
+                            currentServings = parser.getAttributeValue(null, "servings")?.toIntOrNull()?.coerceAtLeast(1) ?: 4
+                            currentPrep = parser.getAttributeValue(null, "prepMinutes")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                            currentCook = parser.getAttributeValue(null, "cookMinutes")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+                        }
+                        "nutrition" -> if (inRecipe) {
+                            val cal = parser.getAttributeValue(null, "calories")?.toIntOrNull() ?: 0
+                            val pro = parser.getAttributeValue(null, "proteinGrams")?.toIntOrNull() ?: 0
+                            val carb = parser.getAttributeValue(null, "carbsGrams")?.toIntOrNull() ?: 0
+                            val fat = parser.getAttributeValue(null, "fatGrams")?.toIntOrNull() ?: 0
+                            if (cal > 0 || pro > 0 || carb > 0 || fat > 0) {
+                                currentNutrition = com.local.recipebook.data.schema.NutritionEstimate(cal, pro, carb, fat)
+                            }
+                        }
+                        "ingredient" -> if (inRecipe) {
+                            attrId = parser.getAttributeValue(null, "id").orEmpty()
+                            attrQty = parser.getAttributeValue(null, "qty")?.toDoubleOrNull() ?: 1.0
+                            attrUnit = parser.getAttributeValue(null, "unit").orEmpty()
+                            attrCategory = parser.getAttributeValue(null, "category").orEmpty()
+                            attrPrepNote = parser.getAttributeValue(null, "prepNote").orEmpty()
+                        }
+                        "item" -> if (inRecipe) {
+                            attrId = parser.getAttributeValue(null, "id").orEmpty()
+                            attrRole = parser.getAttributeValue(null, "role").orEmpty()
+                            attrSpecNote = parser.getAttributeValue(null, "specNote").orEmpty()
+                        }
+                        "step" -> if (inRecipe) {
+                            attrStepNum = parser.getAttributeValue(null, "number")?.toIntOrNull() ?: (currentSteps.size + 1)
+                            attrStepTitle = parser.getAttributeValue(null, "title").orEmpty()
+                            attrTimerSec = parser.getAttributeValue(null, "timerSeconds")?.toIntOrNull() ?: 0
+                            attrTimerLabel = parser.getAttributeValue(null, "timerLabel").orEmpty()
+                        }
+                        "note" -> if (inRecipe) {
+                            attrNoteType = parser.getAttributeValue(null, "type")?.trim()?.lowercase().orEmpty().ifBlank { "note" }
+                            attrNoteDate = parser.getAttributeValue(null, "date").orEmpty().ifBlank { LocalDate.now().toString() }
+                            attrNoteStepRef = parser.getAttributeValue(null, "stepRef")?.toIntOrNull()
+                            attrNotePrivate = parser.getAttributeValue(null, "isPrivate")?.equals("true", ignoreCase = true) == true
+                        }
+                    }
+                }
+                org.xmlpull.v1.XmlPullParser.TEXT -> {
+                    val txt = parser.text?.trim().orEmpty()
+                    if (inRecipe && txt.isNotEmpty()) {
+                        when (activeTag) {
+                            "collection" -> currentCollection = txt
+                            "title" -> currentTitle = txt
+                            "subtitle" -> currentSubtitle = txt
+                            "tag" -> currentTags.add(txt.removePrefix("#").lowercase())
+                            "ingredient" -> currentIngredients.add(
+                                com.local.recipebook.data.schema.IngredientItem(
+                                    id = attrId.ifBlank { "ing_${now}_${currentIngredients.size}" },
+                                    qty = attrQty,
+                                    unit = attrUnit,
+                                    name = txt,
+                                    prepNote = attrPrepNote,
+                                    category = attrCategory
+                                )
+                            )
+                            "item" -> currentEquipment.add(
+                                com.local.recipebook.data.schema.EquipmentItem(
+                                    id = attrId.ifBlank { "eq_${now}_${currentEquipment.size}" },
+                                    name = txt,
+                                    specNote = attrSpecNote,
+                                    pairableRole = attrRole.ifBlank { null }
+                                )
+                            )
+                            "step" -> currentSteps.add(
+                                com.local.recipebook.data.schema.ProcedureStep(
+                                    stepNumber = attrStepNum,
+                                    title = attrStepTitle.ifBlank { "Step $attrStepNum" },
+                                    summary = txt.take(55).let { if (txt.length > 55) "$it..." else it },
+                                    instruction = txt,
+                                    timer = if (attrTimerSec > 0) {
+                                        com.local.recipebook.data.schema.StepTimer(
+                                            id = "t_${now}_$attrStepNum",
+                                            label = attrTimerLabel.ifBlank { "Step $attrStepNum Timer" },
+                                            durationSeconds = attrTimerSec,
+                                            method = "Timer"
+                                        )
+                                    } else null
+                                )
+                            )
+                            "note" -> currentNotes.add(
+                                RecipeNote(
+                                    id = "note_${now}_${recipes.size}_${currentNotes.size}",
+                                    type = attrNoteType,
+                                    date = attrNoteDate,
+                                    text = txt,
+                                    stepRef = attrNoteStepRef,
+                                    isPrivate = attrNotePrivate
+                                )
+                            )
+                        }
+                    }
+                }
+                org.xmlpull.v1.XmlPullParser.END_TAG -> {
+                    if (parser.name == "recipe" && inRecipe) {
+                        inRecipe = false
+                        val safeTitle = currentTitle.ifBlank { "Imported Recipe ${recipes.size + 1}" }
+                        recipes.add(
+                            Recipe(
+                                id = "rec_${now}_${recipes.size}",
+                                bookTitle = currentCollection.ifBlank { "XML Imports" },
+                                title = safeTitle,
+                                subtitle = currentSubtitle,
+                                baseServings = currentServings,
+                                prepMinutes = currentPrep,
+                                cookMinutes = currentCook,
+                                difficulty = currentDifficulty,
+                                tags = currentTags.distinct(),
+                                ingredients = currentIngredients.toList(),
+                                equipment = currentEquipment.toList(),
+                                steps = currentSteps.ifEmpty {
+                                    listOf(com.local.recipebook.data.schema.ProcedureStep(1, "Step 1", "", ""))
+                                },
+                                nutrition = currentNutrition,
+                                notes = currentNotes.toList()
+                            )
+                        )
+                    }
+                    activeTag = ""
+                }
+            }
+            event = parser.next()
+        }
+
+        require(recipes.isNotEmpty()) { "No recipes found inside XML file." }
+        return RecipeTransferBundle(
+            bundleTitle = bundleTitle,
+            recipes = recipes,
+            meals = emptyList()
+        )
     }
 }
