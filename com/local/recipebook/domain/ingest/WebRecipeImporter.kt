@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — WebRecipeImporter
+ * Role: Fetches and extracts JSON-LD schema.org or fallback HTML recipes from HTTP/HTTPS URLs.
+ * Owns: Redirect-safe HTTP fetching, HTTP 403 WebView fallback, schema.org Recipe mapping, and ISO duration parsing.
+ * Does NOT own: Library persistence, triage routing, or editor UI.
+ * Depends on: android.webkit.WebView, domain.ingest.IngredientLineParser, domain.ingest.RecipeTextParser, domain.nutrition.NutritionEstimator
+ * Invariant: Always sanitize HTML/text output and run network I/O on Dispatchers.IO with timeouts.
+ */
 package com.local.recipebook.domain.ingest
 
 import android.content.Context

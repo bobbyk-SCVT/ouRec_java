@@ -28,22 +28,28 @@ Every cornerstone `.kt` file begins with this structured block:
 ---
 
 ## 2. Cornerstone Registry
-(All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered.)
+- All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered and carry `ARCH CONTRACT` headers.
+- **`ui/shared/SigilOmniField.kt`** — Unified tag/sigil omni-input primitive with `ARCH CONTRACT` header.
 
 ---
 
 ## 3. Hard Invariants & Design Constitution (Never Break Without Negotiation)
 - **3A:** Explicit formats bypass triage; immediate `filesDir` URI copy; Local-First & Private; opt-in Gemini Vision; Effortless I/O; Modular & Reuse-First; Zero System Barriers (`SmartShelf`); release notes on filesystem; directives inside `app/src/main/java/`; Living Directives.
-- **3B:** Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case); Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`); Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`); Plain-Language Zero-Jargon UI; **Single Modal Style (Fixed, Scrollable Dialog Only)**.
+- **3B:**
+  - Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case);
+  - Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`);
+  - Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`);
+  - Plain-Language Zero-Jargon UI;
+  - **Single Modal Style (Fixed, Scrollable Dialog Only)**;
+  - **Rule 3B.7 — Unified Tag & Sigil Input (`SigilOmniField`):** All tag, collection, shelf, meal, ingredient, and equipment inputs reuse `ui/shared/SigilOmniField.kt`, always pair sigils with plain-English labels (`# Tag`, `& Collection`, `@ Meal`, `+ Shelf`, `$ Ingredient`, `% Equipment`), provide live tappable suggestion hits from the library (no dead-end typing), turn applied rules into removable chips, and use high-contrast input backing (`surfaceElevated` ~0.82–0.88 alpha) so background posters don't bleed through.
 
 ---
 
 ## 4. Rollout Status
 - [x] **Step 1 — Structure Engine:** `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` placed inside `app/src/main/java/`, `newRelease.ps1` and `debugCommit.ps1` unified on `git subtree push`.
 - [x] **Step 2 — Design Constitution & Registry Backfill:** Locked in the Design & Function Constitution and registered all cornerstone modules.
-- [x] **Step 3 (Agenda Locked) — Single Modal Style Rule:** Added *Fixed, Scrollable Dialog Only* to Section 3B.
-- [x] **Step 3A — Unified Branding, Plain-Language & Modal Fix (Batch 1):** Converted `FilterBottomSheet.kt` and `ShelfPinPickerDialog` to `BrandedOverlayFrame`; standardized `chrome.cornerRadiusDp`, calm Title Case headers, and plain-language copy across `FilterBottomSheet.kt`, `SharedIntakeSheet.kt`, and `ShelfConfigDialog.kt`.
-- [x] **Step 3B — Legacy Drag-Up Sheet Conversions (Batch 2):** Converted `OrganizeModalSheet.kt` and `MealsSheet.kt` from `ModalBottomSheet` to fixed, scrollable `BrandedOverlayFrame` dialogs with `chrome.cornerRadiusDp`, `WispyPrimaryButton`, and plain-language/Title Case copy. Zero `ModalBottomSheet` usages remain across the audited library/shared sheets.
-- [x] **Step 3C — Icon Deprecation Cleanup (Batch 3):** Updated `LibraryRecipeCard.kt` (`StickyNote2`) and `VoicePosterCard.kt` (`VolumeOff`, `VolumeUp`) to `Icons.AutoMirrored.Rounded.*`.
-- [x] **Step 3D — `BrandSettingsSheet.kt` & `KitchenDevicesSheet.kt` Final Polish:** Wired `chrome.cornerRadiusDp` into `BrandSettingsSheet.kt` cards, applied calm Title Case and plain-language labels (`App icon`, `App name`, `Highlighted part`, `Rest of name`, `Colors & appearance`, `Color theme`, `Guided tours`, `Color code (optional)`), removed stray comment, and updated `KitchenDevicesSheet.kt` to `Icons.AutoMirrored.Rounded.VolumeUp`.
-- [ ] **Step 4 — Next Initiative (Ready for Negotiation):** Backfill `ARCH CONTRACT` headers into cornerstone `.kt` files or pick the next feature/polish pass.
+- [x] **Step 3 (A–D) — Single Modal Style, Branding & Warning Cleanup:** Standardized `BrandedOverlayFrame`, wired `chrome.cornerRadiusDp`, cleaned jargon/Title Case, cleared all icon deprecation warnings.
+- [x] **Step 4 (A–B) — `ARCH CONTRACT` Backfill Complete:** All 22 cornerstone files across domain and UI carry `ARCH CONTRACT` headers.
+- [x] **Step 5A — Directive & Shared Component (`SigilOmniField.kt`):** Locked **Rule 3B.7** into `ARCHITECTURE_LEDGER.md` and built `ui/shared/SigilOmniField.kt`.
+- [x] **Step 5B — Migrate Primary Callers:** Migrated `OrganizeModalSheet.kt`, `FilterBottomSheet.kt`, and `ShelfConfigDialog.kt` to `SigilOmniField` (live suggestions for meals, collections, tags, ingredients, and equipment).
+- [ ] **Step 5C — Sweep Remaining Inputs:** Audit `BooksHeaderSection.kt`, `RecipeEditorSections.kt`, and `ImportCookbookDialog.kt`.

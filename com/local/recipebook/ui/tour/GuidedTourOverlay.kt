@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — GuidedTourOverlay
+ * Role: Interactive dimmed walkthrough overlay with gliding spotlight cutout, breathing ring, and typewriter dialogue card.
+ * Owns: Spotlight animation, gesture-gate repetition counter, typewriter playback state, and step card placement.
+ * Does NOT own: Tour definitions (TourRegistry) or live screen bounds (TourAnchorRegistry).
+ * Depends on: ui.tour.LocalTourAnchors, ui.shared.LocalOverlayChrome, core.tour.TourManifest
+ * Invariant: Runs isolated inside sandbox mode; block touches strictly outside the spotlight cutout when live pass-through is enabled.
+ */
+/*
  * FILE MAP
  * - GuidedTourOverlay: dimmed "behind the glass" scrim with gliding spotlight cutout & breathing ring
  * - Auto-scrolls focused targets into view via TourAnchorRegistry.bringIntoView

@@ -1,6 +1,13 @@
+/*
+ * ARCH CONTRACT — ShelfConfigDialog
+ * Role: Fixed scrollable branded dialog to create, configure, pin items to, or delete a SmartShelf.
+ * Owns: Draft shelf fields (title, include/exclude rules, pinned collections/meals/recipes, sort order) and ShelfPinPickerDialog.
+ * Does NOT own: Shelf evaluation (LibraryFilterEngine), omni-input UI (SigilOmniField), or persistence (LocalRecipeStore).
+ * Depends on: ui.shared.BrandedOverlayFrame, ui.shared.SigilOmniField, ui.tour.tourTarget, ui.library.LibraryFilterEngine
+ * Invariant: Uses BrandedOverlayFrame + SigilOmniField with live catalog suggestions derived from available recipes/meals/collections.
+ */
 package com.local.recipebook.ui.library
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,7 +33,9 @@ import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
 import com.local.recipebook.ui.shared.LocalOverlayChrome
-import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.SigilOmniField
+import com.local.recipebook.ui.shared.SigilOption
+import com.local.recipebook.ui.shared.SigilSuggestionItem
 import com.local.recipebook.ui.shared.WispyGhostButton
 import com.local.recipebook.ui.shared.WispyPrimaryButton
 import com.local.recipebook.data.schema.Meal
@@ -39,6 +48,14 @@ private enum class ShelfPinTab(val label: String) {
     MEALS("Meals"),
     RECIPES("Recipes")
 }
+
+private val SHELF_RULE_SIGILS = listOf(
+    SigilOption(FilterSigil.MEAL.prefix, FilterSigil.MEAL.label),
+    SigilOption(FilterSigil.CATEGORY.prefix, FilterSigil.CATEGORY.label),
+    SigilOption(FilterSigil.TAG.prefix, FilterSigil.TAG.label),
+    SigilOption(FilterSigil.INGREDIENT.prefix, FilterSigil.INGREDIENT.label),
+    SigilOption(FilterSigil.EQUIPMENT.prefix, FilterSigil.EQUIPMENT.label)
+)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -58,9 +75,6 @@ fun ShelfConfigDialog(
     val tokens = LocalThemeTokens.current
     val chrome = LocalOverlayChrome.current
     val inputRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
-    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
-    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
-    val cardBorder = if (borderAlpha > 0f) BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f))) else null
     val isEditing = existingShelf != null
 
     var title by remember(existingShelf?.id) { mutableStateOf(existingShelf?.title ?: "") }
@@ -103,6 +117,55 @@ fun ShelfConfigDialog(
     val mealsById = remember(availableMeals) { availableMeals.associateBy { it.id } }
     val recipesById = remember(availableRecipes) { availableRecipes.associateBy { it.id } }
 
+    // Build live suggestion catalog directly from the user's real library
+    val ruleCatalog = remember(availableCollections, availableMeals, availableRecipes) {
+        buildList {
+            availableMeals
+                .map { it.name.trim().removePrefix("@").trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .sortedBy { it.lowercase() }
+                .forEach { add(SigilSuggestionItem(FilterSigil.MEAL.prefix, it)) }
+
+            availableCollections
+                .map { it.trim().removePrefix("&").trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .sortedBy { it.lowercase() }
+                .forEach { add(SigilSuggestionItem(FilterSigil.CATEGORY.prefix, it)) }
+
+            (availableRecipes.flatMap { it.tags } + availableMeals.flatMap { it.tags })
+                .map { it.trim().removePrefix("#").trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sorted()
+                .forEach { add(SigilSuggestionItem(FilterSigil.TAG.prefix, it)) }
+
+            availableRecipes
+                .flatMap { it.ingredients }
+                .map { it.name.trim().lowercase() }
+                .filter { it.length >= 2 }
+                .distinct()
+                .sorted()
+                .forEach { add(SigilSuggestionItem(FilterSigil.INGREDIENT.prefix, it)) }
+
+            availableRecipes
+                .flatMap { it.equipment }
+                .map { it.name.trim().lowercase() }
+                .filter { it.length >= 2 }
+                .distinct()
+                .sorted()
+                .forEach { add(SigilSuggestionItem(FilterSigil.EQUIPMENT.prefix, it)) }
+        }
+    }
+
+    val includeApplied = remember(includeQuery) {
+        LibraryFilterEngine.parseTokens(includeQuery).map { SigilSuggestionItem(it.sigil.prefix, it.value) }
+    }
+    val excludeApplied = remember(excludeQuery) {
+        LibraryFilterEngine.parseTokens(excludeQuery).map { SigilSuggestionItem(it.sigil.prefix, it.value) }
+    }
+
     BrandedOverlayFrame(
         brand = brand,
         onDismiss = onDismiss,
@@ -113,6 +176,7 @@ fun ShelfConfigDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -216,98 +280,49 @@ fun ShelfConfigDialog(
                 }
             }
 
-            // Always show (Include)
-            Column(
-                modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_INCLUDE_INPUT),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Always show",
-                    color = tokens.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                OutlinedTextField(
-                    value = includeQuery,
-                    onValueChange = { includeQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "e.g. \$chicken, #quick, &dinner",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(inputRadius)
-                )
-                Text(
-                    text = "Pinned items and rule matches show up together here.",
-                    color = tokens.textSecondary,
-                    fontSize = 11.sp
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        FilterSigil.MEAL,
-                        FilterSigil.CATEGORY,
-                        FilterSigil.TAG,
-                        FilterSigil.INGREDIENT,
-                        FilterSigil.EQUIPMENT
-                    ).forEach { sigil ->
-                        Surface(
-                            modifier = Modifier.clickable {
-                                val next = if (includeQuery.isBlank() || includeQuery.trimEnd().endsWith(",")) {
-                                    "$includeQuery${sigil.prefix}"
-                                } else {
-                                    "${includeQuery.trimEnd()}, ${sigil.prefix}"
-                                }
-                                includeQuery = next
-                            },
-                            shape = RoundedCornerShape(pillRadius),
-                            color = tokens.surfaceElevated,
-                            border = cardBorder
-                        ) {
-                            Text(
-                                text = "${sigil.prefix} ${sigil.label}",
-                                color = tokens.textPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            )
-                        }
+            // Always show (Include) — now powered by SigilOmniField with live hits
+            SigilOmniField(
+                label = "Always show",
+                placeholder = "e.g. \$chicken, #quick, &dinner",
+                helperText = "Pinned items and rule matches show up together here.",
+                sigils = SHELF_RULE_SIGILS,
+                appliedItems = includeApplied,
+                catalogItems = ruleCatalog,
+                allowCreate = true,
+                defaultPrefix = FilterSigil.TAG.prefix,
+                onAddItem = { item ->
+                    includeQuery = LibraryFilterEngine.appendTokenToQuery(includeQuery, item.rawToken)
+                },
+                onRemoveItem = { item ->
+                    val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                    if (token != null) {
+                        includeQuery = LibraryFilterEngine.removeTokenFromQuery(includeQuery, token)
                     }
-                }
-            }
+                },
+                modifier = Modifier.tourTarget(TourTargetId.SHELF_INCLUDE_INPUT)
+            )
 
-            // Hide (Exclude)
-            Column(
-                modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SHELF_EXCLUDE_INPUT),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = "Hide",
-                    color = tokens.timerActive,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                OutlinedTextField(
-                    value = excludeQuery,
-                    onValueChange = { excludeQuery = it },
-                    placeholder = {
-                        Text(
-                            text = "e.g. \$peanuts, %oven, #spicy",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp
-                        )
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(inputRadius)
-                )
-            }
+            // Hide (Exclude) — powered by SigilOmniField with live hits
+            SigilOmniField(
+                label = "Hide",
+                accentColor = tokens.timerActive,
+                placeholder = "e.g. \$peanuts, %oven, #spicy",
+                sigils = SHELF_RULE_SIGILS,
+                appliedItems = excludeApplied,
+                catalogItems = ruleCatalog,
+                allowCreate = true,
+                defaultPrefix = FilterSigil.INGREDIENT.prefix,
+                onAddItem = { item ->
+                    excludeQuery = LibraryFilterEngine.appendTokenToQuery(excludeQuery, item.rawToken)
+                },
+                onRemoveItem = { item ->
+                    val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                    if (token != null) {
+                        excludeQuery = LibraryFilterEngine.removeTokenFromQuery(excludeQuery, token)
+                    }
+                },
+                modifier = Modifier.tourTarget(TourTargetId.SHELF_EXCLUDE_INPUT)
+            )
 
             // Sort by
             Column(

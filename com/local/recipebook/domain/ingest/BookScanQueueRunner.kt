@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — BookScanQueueRunner
+ * Role: Processes queued multi-page book scans sequentially with retry waves and crash recovery.
+ * Owns: Wave execution loop, PROCESSING->PENDING recovery, and merging batch categories/tags into scanned recipes.
+ * Does NOT own: Queue persistence format (ScanQueueStore) or OCR/AI extraction logic itself.
+ * Depends on: android.content.Context, data.storage.ScanQueueStore, domain.ingest.GeminiVisionImporter, domain.ingest.OcrRecipeImporter
+ * Invariant: Must use locally copied filesDir image paths only; never invoke Gemini Vision unless item.useAi is true and an API key is configured.
+ */
 package com.local.recipebook.domain.ingest
 
 import android.content.Context

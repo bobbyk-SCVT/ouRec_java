@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — BooksShelfView
+ * Role: Renders unified SmartShelf cover-flow carousels (ITEMS & COLLECTIONS) with Whisper-to-Wake text boost and boosted fling.
+ * Owns: Cover-flow geometry (horizontalCardFlow), edge/vertical fades, shelf header controls, and inline collection expansion.
+ * Does NOT own: Filtering logic (LibraryFilterEngine) or SmartShelf persistence (LocalRecipeStore).
+ * Depends on: ui.shared.BrandedPosterCard, ui.shared.MealPosterCard, ui.shared.CategoryPosterCard, ui.library.LibraryFilterEngine
+ * Invariant: Keep shelf containers open/transparent with verticalShelfFade/horizontalEdgeFade and calm Title Case headers.
+ */
+/*
  * FILE MAP
  * - booksShelfViewItems: LazyListScope builder for filtered & literal shelf carousels + note indicators on posters
  * - horizontalCardFlow / verticalShelfFade / horizontalEdgeFade helpers

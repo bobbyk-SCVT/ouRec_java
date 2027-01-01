@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — CookingScreen
+ * Role: Single-recipe active cooking mode with 1/3-band step anchor, timers, scaling, substitutions, and quick notes.
+ * Owns: Active step focus, expand-all toggle, serving/unit scaling UI state, BOM check state, and bottom quick note editor.
+ * Does NOT own: Active timer countdowns (KitchenDeviceHub) or persistent recipe storage (RecipeBookAppState).
+ * Depends on: domain.devices.KitchenDeviceHub, domain.math.EquipmentConverter, domain.math.ServingScaler, ui.cooking.BomHeader, ui.cooking.StepCards
+ * Invariant: Respect keepScreenOn when connectedKitchenEnabled; delegate all persistent note/recipe mutations via callbacks.
+ */
+/*
  * FILE MAP
  * - CookingScreen: recipe cook-mode with 1/3-band step anchor, top read-only Notes briefing (tap-to-scroll),
  *   Expand/Collapse All, timers, BOM, QR, and rotation-safe bottom quick note editor

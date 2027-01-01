@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — MealEditorScreen
+ * Role: Multi-course meal composer and T-minus timeline editor with per-course serving overrides and inline quick items.
+ * Owns: Draft meal state, course slots, timeline nudge controls, and unsaved-change guard.
+ * Does NOT own: Meal persistence (RecipeBookAppState) or timeline alignment math (MealTimelineBuilder).
+ * Depends on: domain.meal.MealTimelineBuilder, domain.nutrition.MealNutritionAggregator, ui.editor.RecipePhotoSection
+ * Invariant: Always rebuild timeline cleanly when courses/servings change and guard unsaved edits with BackHandler.
+ */
 package com.local.recipebook.ui.editor
 
 import androidx.activity.compose.BackHandler

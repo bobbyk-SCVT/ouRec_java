@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — OcrRecipeImporter
+ * Role: Offline on-device ML Kit OCR extraction for single/multi-page recipe photos and bitmaps.
+ * Owns: Two-column layout ordering, OCR line normalization, noise filtering, and retry handling.
+ * Does NOT own: Cloud AI transcription (GeminiVisionImporter) or UI review dialogs.
+ * Depends on: com.google.mlkit.vision.text.TextRecognition, domain.ingest.RecipeTextParser
+ * Invariant: 100% local/offline; always prefer before offering opt-in Gemini Vision.
+ */
 package com.local.recipebook.domain.ingest
 
 import android.content.Context

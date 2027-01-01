@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — GeminiVisionImporter
+ * Role: Opt-in Gemini Vision extraction that transcribes single or multi-page recipe photos into structured Recipe models.
+ * Owns: Image scaling/base64 encoding, structured prompt construction, retry backoff, and DTO->Recipe mapping.
+ * Does NOT own: User consent UI, API key storage, or offline OCR fallback.
+ * Depends on: android.content.Context, domain.math.EquipmentConverter, domain.nutrition.NutritionEstimator, kotlinx.serialization.json.Json
+ * Invariant: Runs ONLY after explicit user confirmation with a user-provided API key; never called silently.
+ */
 package com.local.recipebook.domain.ingest
 
 import android.content.Context

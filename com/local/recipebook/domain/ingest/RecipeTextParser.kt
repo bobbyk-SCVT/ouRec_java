@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — RecipeTextParser
+ * Role: Local heuristic parser converting raw pasted/shared recipe text into a structured Recipe model.
+ * Owns: Section detection, step/ingredient heuristics, timer extraction, and default equipment inference.
+ * Does NOT own: Network fetching, OCR, or persistence.
+ * Depends on: domain.ingest.IngredientLineParser, domain.nutrition.NutritionEstimator, data.schema.*
+ * Invariant: Local-first with zero network dependency; reuses IngredientLineParser for all ingredient lines.
+ */
 package com.local.recipebook.domain.ingest
 
 import com.local.recipebook.data.schema.EquipmentItem

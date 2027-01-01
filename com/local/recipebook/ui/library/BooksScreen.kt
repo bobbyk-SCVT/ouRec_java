@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — BooksScreen
+ * Role: Top-level library host screen coordinating shelf/list views, filtering, bulk selection, scan queue worker, and modal host.
+ * Owns: Filter queries, selection state, SmartShelf list state, camera/document launchers, and BooksModalHost wiring.
+ * Does NOT own: Shelf cover-flow rendering (BooksShelfView) or modal dialog implementations (BooksModalHost).
+ * Depends on: ui.library.BooksShelfView, ui.library.BooksListView, ui.library.BooksModalHost, domain.ingest.BookScanQueueRunner
+ * Invariant: Keep BooksScreen slim by delegating modal/UI sections; preserve startup scan-queue recovery.
+ */
+/*
  * FILE MAP
  * - PulloutActionTab: hoisted/collapsing quick actions (keeps QR/Export/Add/Layers)
  * - BooksContentBody: extracted LazyColumn + PulloutActionTab to stay under JVM 64KB method limit

@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — TourAnchorRegistry
+ * Role: In-memory registry tracking live window-coordinate Rect bounds and BringIntoViewRequesters keyed by TourTargetId.
+ * Owns: anchors snapshot state map, requesters map, and Modifier.tourTarget(id) extension.
+ * Does NOT own: Tour overlay rendering (GuidedTourOverlay) or persistent storage.
+ * Depends on: com.local.recipebook.core.modal.TourTargetId
+ * Invariant: Zero persistent storage; always unregister and clear anchor bounds on DisposableEffect dispose.
+ */
+/*
  * FILE MAP
  * - TourAnchorRegistry: live window-coordinate Rect map + BringIntoViewRequester map keyed by TourTargetId
  * - LocalTourAnchors: CompositionLocal provided at AppNavigation root

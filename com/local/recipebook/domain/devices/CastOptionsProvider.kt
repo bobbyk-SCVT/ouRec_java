@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — CastOptionsProvider
+ * Role: Stateless Google Cast OptionsProvider configuration wired from AndroidManifest.
+ * Owns: Default Media Receiver CastOptions builder.
+ * Does NOT own: Cast session lifecycle, speaker discovery, or timer state.
+ * Depends on: com.google.android.gms.cast.framework.CastOptions
+ * Invariant: Keep stateless and lightweight for Cast SDK manifest initialization.
+ */
 package com.local.recipebook.domain.devices
 
 import android.content.Context

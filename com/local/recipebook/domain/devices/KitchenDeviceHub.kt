@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — KitchenDeviceHub
+ * Role: Unified hub owning active kitchen timers, TTS/Cloud TTS alerts, Vosk hands-free commands, Cast/BT speakers, and webhooks.
+ * Owns: ConnectedKitchenState StateFlow, ActiveKitchenTimer lifecycle, alarm scheduling, and audio focus management.
+ * Does NOT own: UI sheets/overlays (KitchenDevicesSheet) or recipe data storage.
+ * Depends on: domain.devices.LocalChimeServer, domain.devices.TimerAlarmReceiver, com.google.android.gms.cast, org.vosk
+ * Invariant: Single source of truth for active timers; always cancel alarms and release resources cleanly in release().
+ */
 package com.local.recipebook.domain.devices
 
 import android.annotation.SuppressLint

@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — MealCookingScreen
+ * Role: Multi-course orchestrated meal cooking timeline with T-minus / ready-time scheduling and dish-scoped filtering.
+ * Owns: Active timeline step focus, dish filter/pin chips, ready-time picker state, and combined prep & gear summary.
+ * Does NOT own: Timeline generation math (MealTimelineBuilder) or active timer lifecycle (KitchenDeviceHub).
+ * Depends on: domain.meal.MealTimelineBuilder, domain.devices.KitchenDeviceHub, domain.nutrition.MealNutritionAggregator
+ * Invariant: Keep dish color swatches stable across timeline rows and delegate timer/navigation actions via callbacks.
+ */
+/*
  * FILE MAP
  * - MealCookingScreen: multi-course cook-mode with 1/3-band timeline anchor, dish-scoped filter/pin chips,
  *   Expand All chip on the T-xxm bar, ready-time picker, and rotation-safe state

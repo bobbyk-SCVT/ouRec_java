@@ -1,31 +1,31 @@
+/*
+ * ARCH CONTRACT — OrganizeModalSheet
+ * Role: Fixed branded dialog for assigning/removing shelves, collections, meals, and tags on single or bulk items.
+ * Owns: Wrapping OrganizeKind/OrganizeChipItem around SigilOmniField.
+ * Does NOT own: Recipe/meal persistence or input/suggestion layout (SigilOmniField).
+ * Depends on: ui.shared.BrandedOverlayFrame, ui.shared.SigilOmniField, ui.shared.WispyPrimaryButton
+ * Invariant: Reuse SigilOmniField for all tag/sigil input; never duplicate omni-input or hint-row logic here.
+ */
 package com.local.recipebook.ui.library
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.*
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
-import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.SigilOmniField
+import com.local.recipebook.ui.shared.SigilOption
+import com.local.recipebook.ui.shared.SigilSuggestionItem
 import com.local.recipebook.ui.shared.WispyPrimaryButton
 
 enum class OrganizeKind(val prefix: String, val label: String) {
@@ -60,12 +60,6 @@ fun OrganizeModalSheet(
     brand: BrandSkin = BrandSkin()
 ) {
     val tokens = LocalThemeTokens.current
-    val chrome = LocalOverlayChrome.current
-    val inputRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
-    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
-
-    var query by remember { mutableStateOf("") }
-    var activeFilterKind by remember { mutableStateOf<OrganizeKind?>(null) }
 
     val orderedKinds = remember(allowedKinds) {
         OrganizeKind.entries.filter { it in allowedKinds }
@@ -77,26 +71,15 @@ fun OrganizeModalSheet(
         }
     }
 
-    val parsedInput = remember(query, activeFilterKind, defaultKind) {
-        val rawChunk = query.substringAfterLast(",").trim()
-        val detectedKind = when {
-            rawChunk.startsWith("+") && OrganizeKind.SHELF in allowedKinds -> OrganizeKind.SHELF
-            rawChunk.startsWith("&") && OrganizeKind.COLLECTION in allowedKinds -> OrganizeKind.COLLECTION
-            rawChunk.startsWith("@") && OrganizeKind.MEAL in allowedKinds -> OrganizeKind.MEAL
-            rawChunk.startsWith("#") && OrganizeKind.TAG in allowedKinds -> OrganizeKind.TAG
-            else -> activeFilterKind
-        }
-        val needle = if (rawChunk.length > 1 && rawChunk.first().toString() in orderedKinds.map { it.prefix }) {
-            rawChunk.drop(1).trim()
-        } else {
-            rawChunk
-        }
-        detectedKind to needle
+    val sigilOptions = remember(orderedKinds) {
+        orderedKinds.map { SigilOption(prefix = it.prefix, label = it.label, id = it.name) }
     }
 
-    val appliedKeys = remember(appliedItems) { appliedItems.map { it.key }.toSet() }
+    val appliedSigilItems = remember(appliedItems) {
+        appliedItems.map { SigilSuggestionItem(prefix = it.kind.prefix, value = it.value, id = it.id) }
+    }
 
-    val catalogItems = remember(
+    val catalogSigilItems = remember(
         orderedKinds,
         availableShelves,
         availableCollections,
@@ -105,93 +88,42 @@ fun OrganizeModalSheet(
     ) {
         buildList {
             if (OrganizeKind.SHELF in orderedKinds) {
-                addAll(availableShelves.map { it.copy(kind = OrganizeKind.SHELF) })
+                availableShelves.forEach {
+                    add(SigilSuggestionItem(OrganizeKind.SHELF.prefix, it.value, it.id))
+                }
             }
             if (OrganizeKind.COLLECTION in orderedKinds) {
                 availableCollections
                     .map { it.trim().removePrefix("&").trim() }
                     .filter { it.isNotEmpty() }
                     .distinctBy { it.lowercase() }
-                    .forEach { add(OrganizeChipItem(OrganizeKind.COLLECTION, it)) }
+                    .forEach { add(SigilSuggestionItem(OrganizeKind.COLLECTION.prefix, it)) }
             }
             if (OrganizeKind.MEAL in orderedKinds) {
                 availableMeals
                     .map { it.trim().removePrefix("@").trim() }
                     .filter { it.isNotEmpty() }
                     .distinctBy { it.lowercase() }
-                    .forEach { add(OrganizeChipItem(OrganizeKind.MEAL, it)) }
+                    .forEach { add(SigilSuggestionItem(OrganizeKind.MEAL.prefix, it)) }
             }
             if (OrganizeKind.TAG in orderedKinds) {
                 availableTags
                     .map { it.trim().removePrefix("#").trim().lowercase() }
                     .filter { it.isNotEmpty() }
                     .distinct()
-                    .forEach { add(OrganizeChipItem(OrganizeKind.TAG, it)) }
+                    .forEach { add(SigilSuggestionItem(OrganizeKind.TAG.prefix, it)) }
             }
         }
     }
 
-    fun commitChunk(raw: String) {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return
-        val matchedKind = orderedKinds.firstOrNull { trimmed.startsWith(it.prefix) }
-        val kind = matchedKind ?: activeFilterKind ?: defaultKind
-        val rawValue = if (matchedKind != null) trimmed.removePrefix(matchedKind.prefix).trim() else trimmed
-        val normalizedValue = if (kind == OrganizeKind.TAG) rawValue.lowercase() else rawValue
-        if (normalizedValue.isEmpty()) return
-
-        val existingMatch = catalogItems.firstOrNull {
-            it.kind == kind && it.value.equals(normalizedValue, ignoreCase = true)
-        }
-        onAddItem(existingMatch ?: OrganizeChipItem(kind, normalizedValue))
-    }
-
-    fun commitQueryBuffer() {
-        query.split(",").forEach { commitChunk(it) }
-        query = ""
-    }
-
-    val (lockedKind, needle) = parsedInput
-    val lowerNeedle = needle.lowercase()
-
-    val matchingHints = remember(catalogItems, appliedKeys, lockedKind, lowerNeedle) {
-        catalogItems
-            .filter { it.key !in appliedKeys }
-            .filter { lockedKind == null || it.kind == lockedKind }
-            .filter { lowerNeedle.isEmpty() || it.value.lowercase().contains(lowerNeedle) }
-            .let { list ->
-                if (lockedKind != null || lowerNeedle.isNotEmpty()) {
-                    list.take(18)
-                } else {
-                    val byKind = list.groupBy { it.kind }
-                    val maxDepth = byKind.values.maxOfOrNull { it.size } ?: 0
-                    buildList {
-                        for (i in 0 until maxDepth) {
-                            for (k in orderedKinds) {
-                                byKind[k]?.getOrNull(i)?.let { add(it) }
-                            }
-                        }
-                    }.take(18)
-                }
-            }
-    }
-
-    val createCandidate = remember(needle, lockedKind, defaultKind, catalogItems, appliedKeys) {
-        val clean = if ((lockedKind ?: defaultKind) == OrganizeKind.TAG) needle.lowercase() else needle
-        if (clean.isEmpty()) {
-            null
-        } else {
-            val kind = lockedKind ?: defaultKind
-            val candidate = OrganizeChipItem(kind, clean)
-            val alreadyExists = candidate.key in appliedKeys ||
-                    catalogItems.any { it.kind == kind && it.value.equals(clean, ignoreCase = true) }
-            if (alreadyExists) null else candidate
-        }
+    fun toChipItem(item: SigilSuggestionItem): OrganizeChipItem {
+        val kind = OrganizeKind.entries.firstOrNull { it.prefix == item.prefix } ?: defaultKind
+        return OrganizeChipItem(kind = kind, value = item.value, id = item.id)
     }
 
     BrandedOverlayFrame(
         brand = brand,
-        heightFraction = 0.62f,
+        heightFraction = 0.64f,
         onDismiss = onDismiss
     ) {
         Column(
@@ -202,7 +134,6 @@ fun OrganizeModalSheet(
                 .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,165 +150,22 @@ fun OrganizeModalSheet(
                 )
                 WispyPrimaryButton(
                     text = "Done",
-                    onClick = {
-                        if (query.isNotBlank()) commitQueryBuffer()
-                        onDismiss()
-                    }
+                    onClick = onDismiss
                 )
             }
 
-            // 1. Single scrolling Applied strip (tap to remove)
-            if (appliedItems.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(appliedItems, key = { "applied_${it.key}" }) { item ->
-                        InputChip(
-                            selected = true,
-                            onClick = { onRemoveItem(item) },
-                            label = {
-                                Text(
-                                    text = item.displayText,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Remove ${item.displayText}",
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                        )
-                    }
-                }
-            } else {
-                Text(
-                    text = "Nothing added yet — type or tap a suggestion below.",
-                    color = tokens.textSecondary,
-                    fontSize = 12.sp
-                )
-            }
-
-            // 2. Smart omni-input
-            OutlinedTextField(
-                value = query,
-                onValueChange = { updated ->
-                    if (updated.contains(",")) {
-                        val parts = updated.split(",")
-                        parts.dropLast(1).forEach { commitChunk(it) }
-                        query = parts.last()
-                    } else {
-                        query = updated
-                    }
-                },
-                placeholder = {
-                    val hint = orderedKinds.joinToString(", ") { "${it.prefix} ${it.label}" }
-                    Text(
-                        text = "Search or add ($hint)...",
-                        color = tokens.textSecondary,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { commitQueryBuffer() }),
-                trailingIcon = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (query.isNotBlank()) {
-                            IconButton(onClick = { commitQueryBuffer() }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Rounded.Add, "Add item", tint = tokens.accent, modifier = Modifier.size(20.dp))
-                            }
-                            IconButton(onClick = { query = "" }, modifier = Modifier.size(32.dp)) {
-                                Icon(Icons.Rounded.Close, "Clear input", tint = tokens.textSecondary, modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(inputRadius)
+            val hint = orderedKinds.joinToString(", ") { "${it.prefix} ${it.label}" }
+            SigilOmniField(
+                placeholder = "Search or add ($hint)...",
+                helperText = if (appliedItems.isEmpty()) "Tap a suggestion below or type with a comma to add." else null,
+                sigils = sigilOptions,
+                appliedItems = appliedSigilItems,
+                catalogItems = catalogSigilItems,
+                allowCreate = true,
+                defaultPrefix = defaultKind.prefix,
+                onAddItem = { onAddItem(toChipItem(it)) },
+                onRemoveItem = { onRemoveItem(toChipItem(it)) }
             )
-
-            // 3. Single unified hint row
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                items(orderedKinds, key = { "toggle_${it.name}" }) { kind ->
-                    val isSelected = activeFilterKind == kind || lockedKind == kind
-                    Surface(
-                        modifier = Modifier.clickable {
-                            activeFilterKind = if (activeFilterKind == kind) null else kind
-                        },
-                        shape = RoundedCornerShape(pillRadius),
-                        color = if (isSelected) tokens.accent.copy(alpha = 0.18f) else tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
-                        border = BorderStroke(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) tokens.accent else tokens.border
-                        )
-                    ) {
-                        Text(
-                            text = kind.prefix,
-                            color = if (isSelected) tokens.accent else tokens.textPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
-                    }
-                }
-
-                createCandidate?.let { candidate ->
-                    item(key = "create_${candidate.key}") {
-                        AssistChip(
-                            onClick = {
-                                onAddItem(candidate)
-                                query = ""
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    tint = tokens.accent,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = "Create ${candidate.displayText}",
-                                    color = tokens.accent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1
-                                )
-                            }
-                        )
-                    }
-                }
-
-                items(matchingHints, key = { "hint_${it.key}" }) { hint ->
-                    FilterChip(
-                        selected = false,
-                        onClick = {
-                            onAddItem(hint)
-                            query = ""
-                        },
-                        label = {
-                            Text(
-                                text = hint.displayText,
-                                fontSize = 12.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    )
-                }
-            }
         }
     }
 }

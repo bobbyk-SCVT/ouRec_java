@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — IngredientLineParser
+ * Role: Pure-text parser and formatter for ingredient quantities, fractions, units, names, and prep notes.
+ * Owns: Unit alias normalization, unicode/slash fraction parsing, and 2-decimal quantity formatting.
+ * Does NOT own: Grocery aisle classification or UI state.
+ * Depends on: com.local.recipebook.data.schema.IngredientItem
+ * Invariant: Reuse everywhere; never duplicate ingredient quantity/unit regexes in UI composables.
+ */
 package com.local.recipebook.domain.ingest
 
 import com.local.recipebook.data.schema.IngredientItem

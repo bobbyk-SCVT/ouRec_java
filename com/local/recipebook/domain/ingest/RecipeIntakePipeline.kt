@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — RecipeIntakePipeline
+ * Role: BOM-safe content sniffing helper classifying raw bytes/text into ZIP, JSON, XML, or plain text.
+ * Owns: IntakeKind classification and UTF-8 BOM stripping.
+ * Does NOT own: Actual deserialization, triage UI, or file persistence.
+ * Depends on: None (pure Kotlin).
+ * Invariant: Single intake classification entry point for file/text payloads; zero Android UI dependencies.
+ */
+/*
  * FILE MAP
  * - IntakeKind: classified payload types for unified library intake
  * - RecipeIntakePipeline: BOM-safe signature/JSON/XML/text sniffing helper

@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — CookingUtilityDrawer
+ * Role: Fixed branded overlay housing unit/density converter, swaps, temp guides, and cook-time-by-weight calculators.
+ * Owns: Selected utility tab, converter inputs, pan scaler state, and custom substitution dialog state.
+ * Does NOT own: Conversion rules or substitution database (domain.math / domain.subs).
+ * Depends on: ui.shared.BrandedOverlayFrame, domain.math.UnitConverter, domain.math.IngredientDensity, domain.subs.SubstitutionEngine
+ * Invariant: Must use BrandedOverlayFrame + WispyItemSurface so GlobalPulloutActionTab stays accessible on top.
+ */
+/*
  * FILE MAP
  * - CookingUtilityDrawer: wispy branded overlay (BrandedOverlayFrame + WispyItemSurface)
  *   so GlobalPulloutActionTab stays visible and tappable on top

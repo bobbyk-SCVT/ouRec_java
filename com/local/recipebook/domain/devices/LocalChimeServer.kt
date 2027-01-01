@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — LocalChimeServer
+ * Role: Lightweight LAN-only HTTP server serving a synthesized double-chime WAV to Cast devices.
+ * Owns: Ephemeral ServerSocket lifecycle and in-memory PCM WAV generation.
+ * Does NOT own: Cast session control, external network calls, or disk assets.
+ * Depends on: android.net.wifi.WifiManager, java.net.ServerSocket
+ * Invariant: LAN-only, local in-memory assets only; stop() must cleanly close the socket.
+ */
 package com.local.recipebook.domain.devices
 
 import android.content.Context

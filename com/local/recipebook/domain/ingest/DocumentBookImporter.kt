@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — DocumentBookImporter
+ * Role: Extracts plain text from .txt/.docx files without external dependencies and splits multi-recipe blocks.
+ * Owns: Zip/XML text extraction for .docx and separator-based recipe block splitting.
+ * Does NOT own: Recipe parsing (RecipeTextParser) or UI staging dialogs.
+ * Depends on: android.content.Context, android.net.Uri, java.util.zip.ZipInputStream
+ * Invariant: Local-first, zero-network document extraction; never mutate source URIs.
+ */
 package com.local.recipebook.domain.ingest
 
 import android.content.Context

@@ -1,13 +1,17 @@
+/*
+ * ARCH CONTRACT — FilterBottomSheet
+ * Role: Fixed scrollable branded dialog for building Show-only and Hide recipe filters.
+ * Owns: Wrapping LibraryFilterEngine include/exclude token queries around SigilOmniField.
+ * Does NOT own: Filter evaluation logic (LibraryFilterEngine) or omni-input UI (SigilOmniField).
+ * Depends on: ui.shared.BrandedOverlayFrame, ui.shared.SigilOmniField, ui.library.LibraryFilterEngine
+ * Invariant: Uses BrandedOverlayFrame + SigilOmniField; escape all literal \$ inside Kotlin strings.
+ */
 package com.local.recipebook.ui.library
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -21,8 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
-import com.local.recipebook.ui.shared.LocalOverlayChrome
-import com.local.recipebook.ui.shared.OverlayChrome
+import com.local.recipebook.ui.shared.SigilOmniField
+import com.local.recipebook.ui.shared.SigilOption
+import com.local.recipebook.ui.shared.SigilSuggestionItem
 import com.local.recipebook.ui.shared.WispyGhostButton
 import com.local.recipebook.ui.shared.WispyHairlineDivider
 import com.local.recipebook.ui.shared.WispyPrimaryButton
@@ -34,6 +39,14 @@ private val QUICK_EXCLUDE_ALLERGENS = listOf(
     "\$eggs",
     "\$soy",
     "\$shellfish"
+)
+
+private val FILTER_SIGILS = listOf(
+    SigilOption(FilterSigil.MEAL.prefix, FilterSigil.MEAL.label),
+    SigilOption(FilterSigil.CATEGORY.prefix, FilterSigil.CATEGORY.label),
+    SigilOption(FilterSigil.TAG.prefix, FilterSigil.TAG.label),
+    SigilOption(FilterSigil.INGREDIENT.prefix, FilterSigil.INGREDIENT.label),
+    SigilOption(FilterSigil.EQUIPMENT.prefix, FilterSigil.EQUIPMENT.label)
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -56,20 +69,37 @@ fun FilterBottomSheet(
     brand: BrandSkin = BrandSkin()
 ) {
     val tokens = LocalThemeTokens.current
-    val chrome = LocalOverlayChrome.current
-    val inputRadius = (chrome.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp
-    val pillRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
-    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
-    val pillBorder = if (borderAlpha > 0f) {
-        BorderStroke(OverlayChrome.InnerBorderWidth, tokens.accent.copy(alpha = (borderAlpha * 0.68f).coerceIn(0f, 1f)))
-    } else null
 
     val includeTokens = remember(includeQuery) { LibraryFilterEngine.parseTokens(includeQuery) }
     val excludeTokens = remember(excludeQuery) { LibraryFilterEngine.parseTokens(excludeQuery) }
     val hasActiveFilters = includeTokens.isNotEmpty() || excludeTokens.isNotEmpty() || (ratingsEnabled && favoritesOnly)
 
-    var showBrowseTags by remember { mutableStateOf(false) }
-    var showBrowseCollections by remember { mutableStateOf(false) }
+    val catalogItems = remember(availableTags, availableCategories, availableMeals) {
+        buildList {
+            availableMeals
+                .map { it.trim().removePrefix("@").trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .forEach { add(SigilSuggestionItem(FilterSigil.MEAL.prefix, it)) }
+            availableCategories
+                .map { it.trim().removePrefix("&").trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .forEach { add(SigilSuggestionItem(FilterSigil.CATEGORY.prefix, it)) }
+            availableTags
+                .map { it.trim().removePrefix("#").trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .forEach { add(SigilSuggestionItem(FilterSigil.TAG.prefix, it)) }
+        }
+    }
+
+    val includeApplied = remember(includeTokens) {
+        includeTokens.map { SigilSuggestionItem(it.sigil.prefix, it.value) }
+    }
+    val excludeApplied = remember(excludeTokens) {
+        excludeTokens.map { SigilSuggestionItem(it.sigil.prefix, it.value) }
+    }
 
     BrandedOverlayFrame(
         brand = brand,
@@ -80,6 +110,7 @@ fun FilterBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 18.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -134,213 +165,55 @@ fun FilterBottomSheet(
             WispyHairlineDivider()
 
             // --- Show only ---
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Show only",
-                    color = tokens.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                OutlinedTextField(
-                    value = includeQuery,
-                    onValueChange = onIncludeQueryChange,
-                    placeholder = {
-                        Text(
-                            text = "e.g. \$chicken, #quick, %skillet...",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp
-                        )
-                    },
-                    singleLine = true,
-                    trailingIcon = {
-                        if (includeQuery.isNotEmpty()) {
-                            IconButton(onClick = { onIncludeQueryChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear filter",
-                                    tint = tokens.textSecondary
-                                )
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(inputRadius)
-                )
-
-                // 1-tap prefix helper pills
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        FilterSigil.MEAL,
-                        FilterSigil.CATEGORY,
-                        FilterSigil.TAG,
-                        FilterSigil.INGREDIENT,
-                        FilterSigil.EQUIPMENT
-                    ).forEach { sigil ->
-                        Surface(
-                            modifier = Modifier.clickable {
-                                val next = if (includeQuery.isBlank() || includeQuery.trimEnd().endsWith(",")) {
-                                    "${includeQuery}${sigil.prefix}"
-                                } else {
-                                    "${includeQuery.trimEnd()}, ${sigil.prefix}"
-                                }
-                                onIncludeQueryChange(next)
-                            },
-                            shape = RoundedCornerShape(pillRadius),
-                            color = tokens.surfaceElevated.copy(alpha = chrome.itemFillAlpha.coerceIn(0f, 1f)),
-                            border = pillBorder
-                        ) {
-                            Text(
-                                text = "${sigil.prefix} ${sigil.label}",
-                                color = tokens.textPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-
-                if (includeTokens.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        includeTokens.forEach { token ->
-                            InputChip(
-                                selected = true,
-                                onClick = {
-                                    onIncludeQueryChange(
-                                        LibraryFilterEngine.removeTokenFromQuery(includeQuery, token)
-                                    )
-                                },
-                                label = { Text(token.displayLabel, fontSize = 11.sp) },
-                                trailingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove ${token.displayLabel}",
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // --- Quick Browse (Tags & Collections) ---
-            if (availableTags.isNotEmpty() || availableCategories.isNotEmpty() || availableMeals.isNotEmpty()) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (availableTags.isNotEmpty()) {
-                        FilterChip(
-                            selected = showBrowseTags,
-                            onClick = { showBrowseTags = !showBrowseTags },
-                            label = { Text("# Tags ${availableTags.size}", fontSize = 11.sp) }
-                        )
-                    }
-                    if (availableCategories.isNotEmpty()) {
-                        FilterChip(
-                            selected = showBrowseCollections,
-                            onClick = { showBrowseCollections = !showBrowseCollections },
-                            label = { Text("& Collections ${availableCategories.size}", fontSize = 11.sp) }
+            SigilOmniField(
+                label = "Show only",
+                placeholder = "e.g. \$chicken, #quick, %skillet...",
+                sigils = FILTER_SIGILS,
+                appliedItems = includeApplied,
+                catalogItems = catalogItems,
+                allowCreate = true,
+                defaultPrefix = FilterSigil.TAG.prefix,
+                onAddItem = { item ->
+                    onIncludeQueryChange(
+                        LibraryFilterEngine.appendTokenToQuery(includeQuery, item.rawToken)
+                    )
+                },
+                onRemoveItem = { item ->
+                    val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                    if (token != null) {
+                        onIncludeQueryChange(
+                            LibraryFilterEngine.removeTokenFromQuery(includeQuery, token)
                         )
                     }
                 }
-
-                if (showBrowseTags && availableTags.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        availableTags.forEach { tag ->
-                            val raw = "#$tag"
-                            val isActive = includeTokens.any { it.sigil == FilterSigil.TAG && it.value == tag.lowercase() }
-                            FilterChip(
-                                selected = isActive,
-                                onClick = {
-                                    val updated = if (isActive) {
-                                        LibraryFilterEngine.removeTokenFromQuery(
-                                            includeQuery,
-                                            FilterToken(FilterSigil.TAG, tag.lowercase(), raw)
-                                        )
-                                    } else {
-                                        LibraryFilterEngine.appendTokenToQuery(includeQuery, raw)
-                                    }
-                                    onIncludeQueryChange(updated)
-                                },
-                                label = { Text(raw, fontSize = 11.sp) }
-                            )
-                        }
-                    }
-                }
-
-                if (showBrowseCollections && availableCategories.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        availableCategories.forEach { col ->
-                            val raw = "&$col"
-                            val isActive = includeTokens.any { it.sigil == FilterSigil.CATEGORY && it.value == col.lowercase() }
-                            FilterChip(
-                                selected = isActive,
-                                onClick = {
-                                    val updated = if (isActive) {
-                                        LibraryFilterEngine.removeTokenFromQuery(
-                                            includeQuery,
-                                            FilterToken(FilterSigil.CATEGORY, col.lowercase(), raw)
-                                        )
-                                    } else {
-                                        LibraryFilterEngine.appendTokenToQuery(includeQuery, raw)
-                                    }
-                                    onIncludeQueryChange(updated)
-                                },
-                                label = { Text(raw, fontSize = 11.sp) }
-                            )
-                        }
-                    }
-                }
-            }
+            )
 
             WispyHairlineDivider()
 
             // --- Hide recipes with ---
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Hide recipes with",
-                    color = tokens.timerActive,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                OutlinedTextField(
-                    value = excludeQuery,
-                    onValueChange = onExcludeQueryChange,
-                    placeholder = {
-                        Text(
-                            text = "e.g. \$peanuts, \$dairy, #spicy...",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SigilOmniField(
+                    label = "Hide recipes with",
+                    accentColor = tokens.timerActive,
+                    placeholder = "e.g. \$peanuts, \$dairy, #spicy...",
+                    sigils = FILTER_SIGILS,
+                    appliedItems = excludeApplied,
+                    catalogItems = catalogItems,
+                    allowCreate = true,
+                    defaultPrefix = FilterSigil.INGREDIENT.prefix,
+                    onAddItem = { item ->
+                        onExcludeQueryChange(
+                            LibraryFilterEngine.appendTokenToQuery(excludeQuery, item.rawToken)
                         )
                     },
-                    singleLine = true,
-                    trailingIcon = {
-                        if (excludeQuery.isNotEmpty()) {
-                            IconButton(onClick = { onExcludeQueryChange("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear hidden filter",
-                                    tint = tokens.textSecondary
-                                )
-                            }
+                    onRemoveItem = { item ->
+                        val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                        if (token != null) {
+                            onExcludeQueryChange(
+                                LibraryFilterEngine.removeTokenFromQuery(excludeQuery, token)
+                            )
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(inputRadius)
+                    }
                 )
 
                 Text(
@@ -371,32 +244,6 @@ fun FilterBottomSheet(
                             },
                             label = { Text(allergen, fontSize = 11.sp) }
                         )
-                    }
-                }
-
-                if (excludeTokens.isNotEmpty()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        excludeTokens.forEach { token ->
-                            InputChip(
-                                selected = true,
-                                onClick = {
-                                    onExcludeQueryChange(
-                                        LibraryFilterEngine.removeTokenFromQuery(excludeQuery, token)
-                                    )
-                                },
-                                label = { Text("-${token.displayLabel}", fontSize = 11.sp) },
-                                trailingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = "Remove hidden ${token.displayLabel}",
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
-                            )
-                        }
                     }
                 }
             }

@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — TimerAlarmReceiver
+ * Role: BroadcastReceiver posting high-priority notification alerts when exact background timer alarms fire.
+ * Owns: Notification channel creation and finished-timer alarm notification delivery.
+ * Does NOT own: Timer countdown state or speaker/TTS playback (KitchenDeviceHub).
+ * Depends on: android.app.NotificationManager, androidx.core.app.NotificationCompat
+ * Invariant: Must remain fast, stateless, and safe to invoke when the app process is backgrounded.
+ */
 package com.local.recipebook.domain.devices
 
 import android.app.NotificationChannel

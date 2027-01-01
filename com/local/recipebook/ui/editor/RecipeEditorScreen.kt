@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — RecipeEditorScreen
+ * Role: Full in-app recipe editor for metadata, organization, equipment, ingredients, steps, notes, photo, and nutrition.
+ * Owns: Draft recipe form state, unsaved-change guard (BackHandler), and derived step prep/cook totals.
+ * Does NOT own: Library persistence (RecipeBookAppState) or individual section layouts (RecipeEditorSections / RecipePhotoSection).
+ * Depends on: ui.editor.RecipeEditorSections, ui.editor.RecipePhotoSection, domain.nutrition.NutritionEstimator
+ * Invariant: Always prompt before discarding unsaved changes; never wipe source recipe until Save is confirmed.
+ */
+/*
  * FILE MAP
  * - RecipeEditorScreen: full recipe editor with Equipment, Ingredients, Steps, Notes, Photo, Nutrition
  */
