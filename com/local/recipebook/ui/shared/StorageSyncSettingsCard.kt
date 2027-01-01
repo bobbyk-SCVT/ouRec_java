@@ -2,7 +2,7 @@
  * ARCH CONTRACT — StorageSyncSettingsCard
  * Role: Collapsible Settings card for Kitchen Profile (attribution), Storage & Sync folder root (SAF),
  *       SyncPolicy selector, and manual Back Up / Restore actions.
- * Owns: UI state for picking a folder via OpenDocumentTree, saving profile name/handle, and triggering push/pull.
+ * Owns: UI state for picking a folder via OpenDocumentTree, saving profile name/household, and triggering push/pull.
  * Does NOT own: Low-level file I/O (SafFolderSyncProvider) or network Pro backends (future plugins).
  * Depends on: core.identity.PrefsInstallIdentityStore, core.source.SyncPolicy, data.storage.SafFolderSyncProvider
  * Invariant: Plain-language zero-jargon labels; Android SAF folder (Drive, Dropbox, Nextcloud, Syncthing, local) is the sole backup/sync UI.
@@ -59,7 +59,7 @@ fun StorageSyncSettingsCard(
 
     var profile by remember { mutableStateOf(identityStore.loadUserProfile()) }
     var draftDisplayName by remember { mutableStateOf(profile.displayName) }
-    var draftHandle by remember { mutableStateOf(profile.handle) }
+    var draftHousehold by remember { mutableStateOf(profile.effectiveHousehold) }
 
     var savedTreeUri by remember { mutableStateOf(SafFolderSyncProvider.loadSavedTreeUri(context)) }
     var syncPolicy by remember { mutableStateOf(SafFolderSyncProvider.loadSyncPolicy(context)) }
@@ -155,7 +155,7 @@ fun StorageSyncSettingsCard(
                         value = draftDisplayName,
                         onValueChange = {
                             draftDisplayName = it
-                            val next = profile.copy(displayName = it, handle = draftHandle)
+                            val next = profile.copy(displayName = it, household = draftHousehold)
                             profile = next
                             identityStore.saveUserProfile(next)
                         },
@@ -165,15 +165,15 @@ fun StorageSyncSettingsCard(
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
-                        value = draftHandle,
+                        value = draftHousehold,
                         onValueChange = {
-                            draftHandle = it
-                            val next = profile.copy(displayName = draftDisplayName, handle = it)
+                            draftHousehold = it
+                            val next = profile.copy(displayName = draftDisplayName, household = it)
                             profile = next
                             identityStore.saveUserProfile(next)
                         },
-                        label = { Text("Handle") },
-                        placeholder = { Text("@kitchen") },
+                        label = { Text("Household") },
+                        placeholder = { Text("Smith Home") },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -189,41 +189,88 @@ fun StorageSyncSettingsCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Pick any folder on your phone, SD card, Google Drive, Dropbox, Nextcloud, or Syncthing.",
+                    text = "Link a local, Drive, Dropbox, Nextcloud, or Syncthing folder.",
                     color = tokens.textSecondary,
-                    fontSize = 11.5.sp
+                    fontSize = 11.sp
                 )
-                if (savedTreeUri != null) {
-                    Text(
-                        text = "Shared Home note: Deleting recipes here propagates to everyone linked to this folder on merge. Previous copies stay recoverable in history/.",
-                        color = tokens.textSecondary,
-                        fontSize = 11.sp
-                    )
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    WispyPrimaryButton(
-                        text = if (savedTreeUri == null) "Choose folder" else "Change folder",
-                        onClick = { folderPickerLauncher.launch(savedTreeUri) },
-                        modifier = Modifier.weight(1f).tourTarget(TourTargetId.SETTINGS_BACKUP_FOLDER_BTN)
-                    )
-                    if (savedTreeUri != null) {
-                        WispyGhostButton(
-                            text = "Unlink",
-                            onClick = {
-                                SafFolderSyncProvider.saveTreeUri(context, null)
-                                savedTreeUri = null
-                                syncPolicy = SyncPolicy.LOCAL_ONLY
-                                SafFolderSyncProvider.saveSyncPolicy(context, syncPolicy)
-                                statusMessage = "Folder unlinked. Your library stays safe on this device."
-                            }
-                        )
-                    }
-                }
 
-                if (savedTreeUri != null) {
+                if (savedTreeUri == null) {
+                    WispyPrimaryButton(
+                        text = "Choose folder",
+                        onClick = { folderPickerLauncher.launch(null) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .tourTarget(TourTargetId.SETTINGS_BACKUP_FOLDER_BTN)
+                    )
+                } else {
+                    // Slim linked folder row (demotes Change / Unlink so Back up now stays the clear primary action)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = tokens.surface,
+                        border = BorderStroke(0.75.dp, tokens.border.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Folder,
+                                    contentDescription = null,
+                                    tint = tokens.accent,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = SafFolderSyncProvider.resolveFolderLabel(context, savedTreeUri!!),
+                                    color = tokens.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(
+                                    onClick = { folderPickerLauncher.launch(savedTreeUri) },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .tourTarget(TourTargetId.SETTINGS_BACKUP_FOLDER_BTN)
+                                ) {
+                                    Text("Change", color = tokens.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        SafFolderSyncProvider.saveTreeUri(context, null)
+                                        savedTreeUri = null
+                                        syncPolicy = SyncPolicy.LOCAL_ONLY
+                                        SafFolderSyncProvider.saveSyncPolicy(context, syncPolicy)
+                                        statusMessage = "Folder unlinked. Your library stays safe on this device."
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(28.dp)
+                                ) {
+                                    Text("Unlink", color = tokens.textSecondary, fontSize = 11.5.sp)
+                                }
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "Deletes sync to same-household devices (history/ keeps backups).",
+                        color = tokens.textSecondary,
+                        fontSize = 10.5.sp
+                    )
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -239,7 +286,16 @@ fun StorageSyncSettingsCard(
                                     syncPolicy = policy
                                     SafFolderSyncProvider.saveSyncPolicy(context, policy)
                                 },
-                                label = { Text(label, fontSize = 11.5.sp) }
+                                label = {
+                                    Text(
+                                        label,
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -271,10 +327,9 @@ fun StorageSyncSettingsCard(
                                     }
                                 }
                             },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f).height(38.dp)
                         )
-                        WispyGhostButton(
-                            text = "Merge from folder",
+                        OutlinedButton(
                             onClick = {
                                 if (!isBusy) {
                                     isBusy = true
@@ -286,11 +341,20 @@ fun StorageSyncSettingsCard(
                                                 if (envelopes.isEmpty()) {
                                                     statusMessage = "No backup files found in this folder yet."
                                                 } else {
+                                                    val localHousehold = identityStore.loadUserProfile().effectiveHousehold.trim().lowercase()
+                                                    val (memberEnvs, guestPeerEnvs) = envelopes.partition { env ->
+                                                        val remoteHousehold = env.ownerProfile?.effectiveHousehold.orEmpty().trim().lowercase()
+                                                        // Same household (or both blank) = full member; different household = mutual guest (isolated)
+                                                        localHousehold == remoteHousehold
+                                                    }
+
                                                     var totalRecipes = 0
                                                     var totalDeleted = 0
                                                     val localById = localStore.loadRecipes().associateBy { it.id }
                                                     val mergedTombstones = SafFolderSyncProvider.loadDeletedTombstones(context).toMutableMap()
-                                                    envelopes.forEach { env ->
+
+                                                    // Only merge tombstones from devices in the SAME household
+                                                    memberEnvs.forEach { env ->
                                                         env.deletedIds.forEach { (id, ts) ->
                                                             val prev = mergedTombstones[id] ?: 0L
                                                             if (ts > prev) {
@@ -299,7 +363,7 @@ fun StorageSyncSettingsCard(
                                                             }
                                                         }
                                                     }
-                                                    envelopes.forEach { env ->
+                                                    memberEnvs.forEach { env ->
                                                         val newerRecipes = env.recipes.filter { inc ->
                                                             val tombstoneTs = mergedTombstones[inc.id] ?: 0L
                                                             if (tombstoneTs > inc.updatedAtEpochMs) return@filter false
@@ -314,19 +378,30 @@ fun StorageSyncSettingsCard(
                                                             }
                                                         }
                                                     }
-                                                    // Apply tombstones to local recipes newer deletes should remove
-                                                    val currentRecipes = localStore.loadRecipes()
-                                                    currentRecipes.forEach { rec ->
-                                                        val tombstoneTs = mergedTombstones[rec.id] ?: 0L
-                                                        if (tombstoneTs > 0L && tombstoneTs >= rec.updatedAtEpochMs) {
-                                                            localStore.deleteRecipe(rec.id)
-                                                            totalDeleted++
+                                                    // Apply tombstones ONLY when same-household member envelopes were merged
+                                                    if (memberEnvs.isNotEmpty()) {
+                                                        val currentRecipes = localStore.loadRecipes()
+                                                        currentRecipes.forEach { rec ->
+                                                            val tombstoneTs = mergedTombstones[rec.id] ?: 0L
+                                                            if (tombstoneTs > 0L && tombstoneTs >= rec.updatedAtEpochMs) {
+                                                                localStore.deleteRecipe(rec.id)
+                                                                totalDeleted++
+                                                            }
                                                         }
                                                     }
-                                                    statusMessage = if (totalDeleted > 0) {
-                                                        "Merged $totalRecipes update(s) & removed $totalDeleted deleted item(s)."
-                                                    } else {
-                                                        "Merged $totalRecipes recipe update(s) from ${envelopes.size} device file(s)."
+
+                                                    val isolatedNote = if (guestPeerEnvs.isNotEmpty()) {
+                                                        val peerNames = guestPeerEnvs
+                                                            .mapNotNull { it.ownerProfile?.effectiveHousehold?.takeIf { h -> h.isNotBlank() } }
+                                                            .distinct()
+                                                            .joinToString(", ") { "[$it]" }
+                                                            .ifBlank { "other home(s)" }
+                                                        " Isolated ${guestPeerEnvs.size} file(s) from $peerNames (no cross-deletes)."
+                                                    } else ""
+
+                                                    statusMessage = when {
+                                                        totalDeleted > 0 -> "Merged $totalRecipes update(s) & removed $totalDeleted deleted item(s).$isolatedNote"
+                                                        else -> "Merged $totalRecipes recipe update(s) from ${memberEnvs.size} house file(s).$isolatedNote"
                                                     }
                                                 }
                                             }
@@ -337,7 +412,116 @@ fun StorageSyncSettingsCard(
                                     }
                                 }
                             },
-                            modifier = Modifier.weight(1f)
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(0.85.dp, tokens.border),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                            modifier = Modifier.weight(1f).height(38.dp)
+                        ) {
+                            Text("Merge from folder", color = tokens.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
+
+                    statusMessage?.let { msg ->
+                        Text(
+                            text = msg,
+                            color = tokens.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    var showInviteDialog by remember { mutableStateOf(false) }
+                    var inviteRole by remember { mutableStateOf("Member") }
+                    var inviteLink by remember { mutableStateOf("") }
+
+                    OutlinedButton(
+                        onClick = { showInviteDialog = true },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(0.85.dp, tokens.border),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.fillMaxWidth().height(36.dp)
+                    ) {
+                        Icon(Icons.Rounded.Share, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (draftHousehold.isNotBlank()) "Invite to [${draftHousehold.trim()}]" else "Invite housemate or guest",
+                            color = tokens.textPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    if (showInviteDialog) {
+                        val homeName = draftHousehold.trim().ifBlank { "My Home" }
+                        val inviteSnippet = buildString {
+                            appendLine("Join [$homeName] on ouRecipes ($inviteRole)")
+                            appendLine("Household: $homeName")
+                            appendLine("Role: $inviteRole")
+                            if (inviteLink.isNotBlank()) {
+                                appendLine("Shared folder link: ${inviteLink.trim()}")
+                            }
+                            appendLine()
+                            appendLine("How to connect:")
+                            if (inviteRole == "Member") {
+                                appendLine("1. Open the folder link and add it to your Drive/cloud app.")
+                                appendLine("2. In ouRecipes → Settings → Storage, backup & profile, set Household to exactly \"$homeName\".")
+                                appendLine("3. Tap Choose folder and pick that shared folder.")
+                            } else {
+                                appendLine("1. Open the folder link and add it to your Drive/cloud app.")
+                                appendLine("2. In ouRecipes → Settings → Storage, backup & profile → Guest locations, tap Add guest folder.")
+                                appendLine("3. Your kitchen stays separate—deletes never cross between Homes and Guests.")
+                            }
+                        }.trim()
+
+                        AlertDialog(
+                            onDismissRequest = { showInviteDialog = false },
+                            containerColor = tokens.surface,
+                            title = { Text("Invite to [$homeName]", color = tokens.textPrimary, fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        "Share your exact Household name and optional folder link so there are zero typos—no Google sign-in or accounts needed.",
+                                        color = tokens.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("Member", "Guest").forEach { role ->
+                                            FilterChip(
+                                                selected = inviteRole == role,
+                                                onClick = { inviteRole = role },
+                                                label = { Text(role, fontSize = 12.sp) }
+                                            )
+                                        }
+                                    }
+                                    OutlinedTextField(
+                                        value = inviteLink,
+                                        onValueChange = { inviteLink = it },
+                                        label = { Text("Shared folder link (optional)") },
+                                        placeholder = { Text("Paste Drive / Dropbox / NAS link") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                WispyPrimaryButton(
+                                    text = "Share invite",
+                                    onClick = {
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_SUBJECT, "Join [$homeName] on ouRecipes")
+                                            putExtra(Intent.EXTRA_TEXT, inviteSnippet)
+                                        }
+                                        context.startActivity(Intent.createChooser(share, "Share invite"))
+                                        showInviteDialog = false
+                                    }
+                                )
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showInviteDialog = false }) {
+                                    Text("Cancel", color = tokens.textSecondary)
+                                }
+                            }
                         )
                     }
 
@@ -381,15 +565,24 @@ fun StorageSyncSettingsCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Link a friend's shared folder as a Guest. Each spot gets its own read-only shelf and independent Resync—deletes never cross between Homes and Guests.",
+                    text = "Add a friend's folder as a read-only shelf with separate Resync.",
                     color = tokens.textSecondary,
                     fontSize = 11.sp
                 )
-                WispyGhostButton(
-                    text = "Add guest folder",
+                OutlinedButton(
                     onClick = { guestFolderLauncher.launch(null) },
-                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SETTINGS_GUEST_LOCATIONS)
-                )
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(0.85.dp, tokens.border),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(36.dp)
+                        .tourTarget(TourTargetId.SETTINGS_GUEST_LOCATIONS)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add guest folder", color = tokens.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
 
                 guestLocations.forEach { loc ->
                     Surface(
@@ -466,13 +659,15 @@ fun StorageSyncSettingsCard(
                     }
                 }
 
-                statusMessage?.let { msg ->
-                    Text(
-                        text = msg,
-                        color = tokens.accent,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                if (savedTreeUri == null) {
+                    statusMessage?.let { msg ->
+                        Text(
+                            text = msg,
+                            color = tokens.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
 
             }

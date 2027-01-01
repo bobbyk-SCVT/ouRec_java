@@ -122,10 +122,14 @@ data class LocalUserProfile(
     val installId: String,
     val displayName: String = "",
     val handle: String = "",
+    val household: String = "",
     val avatarColorHex: String? = null
 ) {
+    val effectiveHousehold: String
+        get() = household.trim().ifBlank { handle.trim().removePrefix("@") }
+
     val labelOrFallback: String
-        get() = displayName.trim().ifBlank { handle.trim().removePrefix("@") }.ifBlank { "Kitchen" }
+        get() = displayName.trim().ifBlank { effectiveHousehold }.ifBlank { "Kitchen" }
 }
 
 interface InstallIdentityStore {

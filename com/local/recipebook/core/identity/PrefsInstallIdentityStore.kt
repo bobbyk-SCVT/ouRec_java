@@ -38,17 +38,22 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
 
     override fun loadUserProfile(): LocalUserProfile {
         val id = getOrCreateInstallId()
+        val legacyHandle = prefs.getString(KEY_HANDLE, "").orEmpty()
+        val savedHousehold = prefs.getString(KEY_HOUSEHOLD, "").orEmpty().ifBlank { legacyHandle.removePrefix("@") }
         return LocalUserProfile(
             installId = id,
             displayName = prefs.getString(KEY_DISPLAY_NAME, "").orEmpty(),
-            handle = prefs.getString(KEY_HANDLE, "").orEmpty(),
+            handle = legacyHandle,
+            household = savedHousehold,
             avatarColorHex = prefs.getString(KEY_AVATAR_COLOR, null)?.takeIf { it.isNotBlank() }
         )
     }
 
     override fun saveUserProfile(profile: LocalUserProfile) {
+        val cleanHousehold = profile.effectiveHousehold
         prefs.edit()
             .putString(KEY_DISPLAY_NAME, profile.displayName.trim())
+            .putString(KEY_HOUSEHOLD, cleanHousehold)
             .putString(KEY_HANDLE, profile.handle.trim())
             .putString(KEY_AVATAR_COLOR, profile.avatarColorHex?.trim()?.takeIf { it.isNotBlank() })
             .apply()
@@ -59,6 +64,7 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
         private const val KEY_PREVIOUS_INSTALL_ID = "previous_install_id"
         private const val KEY_DISPLAY_NAME = "profile_display_name"
         private const val KEY_HANDLE = "profile_handle"
+        private const val KEY_HOUSEHOLD = "profile_household"
         private const val KEY_AVATAR_COLOR = "profile_avatar_color"
     }
 }

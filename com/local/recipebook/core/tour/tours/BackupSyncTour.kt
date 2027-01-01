@@ -23,7 +23,7 @@ val backupSyncTour = TourManifest(
     summary = "Protect your recipe book in Google Drive, Dropbox, or a folder on your phone—and share it with your household.",
     category = "Getting Started",
     difficulty = "Basic",
-    keywords = listOf("backup", "sync", "drive", "google drive", "dropbox", "folder", "storage", "restore", "household", "share", "profile", "name", "handle", "safe", "save"),
+    keywords = listOf("backup", "sync", "drive", "google drive", "dropbox", "folder", "storage", "restore", "household", "share", "profile", "name", "home", "safe", "save"),
     steps = listOf(
         TourStep(
             id = "bk_intro",
@@ -43,23 +43,22 @@ val backupSyncTour = TourManifest(
         TourStep(
             id = "bk_settings_icon",
             targetId = TourTargetId.RAIL_SETTINGS_ICON,
-            title = "Open Settings",
-            body = "Tap the Settings cog here to open Storage, backup & profile.",
-            gesture = TourGesture.TAP,
-            requiredRepetitions = 1
+            title = "Open Storage, backup & profile",
+            body = "Inside Settings, expand Storage, backup & profile. Tap Choose folder to link your Drive or backup folder, then pick Local, Manual, or Auto.",
+            gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "bk_profile",
             targetId = TourTargetId.SETTINGS_STORAGE_CARD,
             title = "Optional kitchen profile",
-            body = "Add your Name and an optional @handle so recipes and meals show who added or edited them—no account or password needed.",
+            body = "Add your Name and an optional Household (like Smith Home) so recipes and meals show {Author} and [Home]—no account or password needed.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "bk_household",
             targetId = TourTargetId.SETTINGS_BACKUP_FOLDER_BTN,
             title = "Share with your household",
-            body = "Want two phones to share the same recipes? Point both devices to the same shared Drive or cloud folder. Each phone writes to its own file inside sync/, so you never overwrite each other when you tap Merge from folder.",
+            body = "Point housemates to the same shared folder and use Invite to share your exact Household name. Phones with different Household names stay isolated—no cross-deletes ever happen.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
