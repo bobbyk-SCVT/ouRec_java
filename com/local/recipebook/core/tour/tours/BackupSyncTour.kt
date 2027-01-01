@@ -17,7 +17,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val backupSyncTour = TourManifest(
     id = TourRegistry.BACKUP_SYNC_TOUR_ID,
-    version = 5,
+    version = 6,
     kind = TourKind.ONBOARDING,
     title = "Backups & Household Sync",
     summary = "Protect your recipe book in Google Drive, Dropbox, or a folder on your phone—and share it with your household.",
@@ -66,7 +66,7 @@ val backupSyncTour = TourManifest(
             id = "bk_guests",
             targetId = TourTargetId.SETTINGS_GUEST_LOCATIONS,
             title = "Guest locations (read-only shelves)",
-            body = "Visiting a friend's shared folder? Tap Add guest folder. Each spot gets its own read-only shelf and independent Resync—deletes never cross between Homes and Guests.",
+            body = "Recipes default to Guest-visible so friends see them right away. Flip Share with guests off in the editor (or via Multi-Select) to keep any recipe Home-only. Deletes never cross between Homes and Guests.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

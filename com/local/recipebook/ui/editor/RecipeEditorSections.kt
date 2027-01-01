@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.ui.shared.BrandedOverlayFrame
@@ -210,6 +212,13 @@ fun OrganizationSection(
     }
 
     if (showSheet) {
+        Dialog(
+            onDismissRequest = { showSheet = false },
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false
+            )
+        ) {
         BrandedOverlayFrame(
             brand = BrandSkin(),
             heightFraction = 0.84f,
@@ -268,6 +277,7 @@ fun OrganizationSection(
                     )
                 }
             }
+        }
         }
     }
 }

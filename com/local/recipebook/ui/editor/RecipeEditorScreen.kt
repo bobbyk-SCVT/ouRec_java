@@ -74,7 +74,7 @@ fun RecipeEditorScreen(
     val initialTags = existingRecipe?.tags ?: listOf("homemade")
     val initialRelatedRecipeIds = existingRecipe?.relatedRecipeIds ?: emptyList()
     val initialNotes = remember(existingRecipe) { existingRecipe?.notes ?: emptyList() }
-    val initialShareWithGuests = existingRecipe?.shareWithGuests ?: false
+    val initialShareWithGuests = existingRecipe?.shareWithGuests ?: true
 
     val initialAssignedMeals = remember(existingRecipe, availableMeals) {
         val recId = existingRecipe?.id ?: return@remember emptyList()
@@ -302,6 +302,45 @@ fun RecipeEditorScreen(
             contentPadding = PaddingValues(top = 12.dp, bottom = 84.dp)
         ) {
             item {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = tokens.surface,
+                    border = BorderStroke(1.dp, tokens.border.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Share with guests",
+                                color = tokens.textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (shareWithGuests) "Visible to your Home and read-only Guests" else "Home only (backed up, hidden from Guests)",
+                                color = tokens.textSecondary,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Switch(
+                            checked = shareWithGuests,
+                            onCheckedChange = { shareWithGuests = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = tokens.background,
+                                checkedTrackColor = tokens.accent
+                            )
+                        )
+                    }
+                }
+            }
+
+                        item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = title,

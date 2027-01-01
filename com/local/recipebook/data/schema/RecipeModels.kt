@@ -60,7 +60,7 @@ data class Recipe(
     val createdBy: String? = null,
     val lastEditedBy: String? = null,
     val updatedAtEpochMs: Long = 0L,
-    val shareWithGuests: Boolean = false
+    val shareWithGuests: Boolean = true
 ) {
     val collections: List<String>
         get() = effectiveCategories

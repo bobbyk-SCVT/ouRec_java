@@ -100,7 +100,7 @@ fun MealEditorScreen(
     val initialSlots = existingMeal?.slots ?: emptyList()
     val initialTimeline = existingMeal?.timelineSteps ?: emptyList()
     val initialNotes = existingMeal?.notes ?: ""
-    val initialShareWithGuests = existingMeal?.shareWithGuests ?: false
+    val initialShareWithGuests = existingMeal?.shareWithGuests ?: true
 
     var name by remember { mutableStateOf(initialName) }
     var subtitle by remember { mutableStateOf(initialSubtitle) }
