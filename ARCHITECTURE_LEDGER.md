@@ -68,4 +68,5 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 6 (A–B) — I/O Pipeline Audit, Rules & Fixes:** Locked Section 3C rules, added `<recipeBook>` XML import to `RecipeExporter`, added `includeNotes`/`redactPrivateNotes` rendering to `CookbookPdfExporter`, and aligned PDF/QR filenames.
 - [x] **Step 7 — Formalize & Audit `GlobalPulloutActionTab`:** Registered `GlobalPulloutActionTab` in Section 2, locked **Rule 3B.8** into `ARCHITECTURE_LEDGER.md`, added `ARCH CONTRACT` header to `AppNavigation.kt`, removed unused `railBorder`, and retired dead duplicate `PulloutActionTab` from `BooksScreen.kt`.
 - [x] **Step 8 — Main Search `SigilOmniField` Integration:** Migrated `BooksHeaderSection.kt` include/exclude bars to `SigilOmniField` v2 wired with live library `searchCatalogItems` from `BooksScreen.kt` (meals, collections, tags, ingredients, equipment).
-- [ ] **Step 9 — Next Initiative (Open):** Ready for your next feature or refinement!
+- [x] **Step 9 — Persistent Running List Export:** Updated `MealPlanGroceriesTab.kt` so `Copy` / `QR Code` / `Share` stays visible and exports the persistent Running List even when no meal ingredients are scheduled for the selected day(s).
+- [ ] **Step 10 — Next Initiative (Open):** Ready for your next feature or refinement!

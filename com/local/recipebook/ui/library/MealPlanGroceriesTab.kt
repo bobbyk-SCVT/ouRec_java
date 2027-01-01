@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — MealPlanGroceriesTab
+ * Role: Displays day-filter chips, the persistent Running List card, shared Copy/QR/Share export actions, and aisle-grouped checklist.
+ * Owns: Day selection chips, Running List expand/include UI, and fallback export map when only Running List items exist.
+ * Does NOT own: Grocery aggregation math (ShoppingListGenerator) or persistent storage (RecipeBookAppState).
+ * Depends on: domain.grocery.ShoppingListGenerator, domain.export.RecipeExporter, domain.export.RecipeQrCodec, ui.shared.LocalOverlayChrome
+ * Invariant: Always expose Copy / QR Code / Share whenever either scheduled meal groceries OR persistent Running List items exist.
+ */
+/*
  * FILE MAP
  * - MealPlanGroceryActionRow: shared Copy / QR Code / Share action row
  * - MealPlanGroceriesTab: day filter chips, persistent Running List card, and aisle-grouped checklist
@@ -330,6 +338,36 @@ internal fun MealPlanGroceriesTab(
             }
         }
 
+        val runningListOnlyMap = if (groupedGroceries.isEmpty() && ongoingGroceryItems.isNotEmpty()) {
+            ongoingGroceryItems
+                .groupBy { it.category.ifBlank { "Other" } }
+                .mapValues { (_, list) ->
+                    list.map { ongoing ->
+                        GroceryItem(
+                            key = ongoingGroceryKey(ongoing),
+                            name = ongoing.name,
+                            category = ongoing.category.ifBlank { "Other" },
+                            totalQty = 0.0,
+                            unit = "",
+                            recipeSources = listOf("Running List")
+                        )
+                    }
+                }
+        } else emptyMap()
+
+        val exportItemsMap = if (groupedGroceries.isNotEmpty()) groupedGroceries else runningListOnlyMap
+        val exportScopeLabel = if (groupedGroceries.isNotEmpty()) groceryScopeLabel else "Running List"
+
+        if (exportItemsMap.isNotEmpty()) {
+            MealPlanGroceryActionRow(
+                itemsMap = exportItemsMap,
+                checkedGroceries = checkedGroceries,
+                brand = brand,
+                scopeLabel = exportScopeLabel,
+                onQrGenerated = onQrGenerated
+            )
+        }
+
         if (groupedGroceries.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -349,13 +387,6 @@ internal fun MealPlanGroceriesTab(
                 )
             }
         } else {
-            MealPlanGroceryActionRow(
-                itemsMap = groupedGroceries,
-                checkedGroceries = checkedGroceries,
-                brand = brand,
-                scopeLabel = groceryScopeLabel,
-                onQrGenerated = onQrGenerated
-            )
 
             if (checkedGroceries.isNotEmpty()) {
                 val checkedOngoingCount = ongoingGroceryItems.count { ongoingGroceryKey(it) in checkedGroceries }
