@@ -47,8 +47,18 @@ data class SigilSuggestionItem(
     val id: String? = null
 ) {
     val key: String get() = "$prefix:${(id ?: value).trim().lowercase()}"
-    val displayText: String get() = "$prefix $value"
-    val rawToken: String get() = "$prefix$value"
+    val displayText: String
+        get() = when (prefix) {
+            "[" -> "[$value]"
+            "{" -> "{$value}"
+            else -> "$prefix $value"
+        }
+    val rawToken: String
+        get() = when (prefix) {
+            "[" -> "[$value]"
+            "{" -> "{$value}"
+            else -> "$prefix$value"
+        }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

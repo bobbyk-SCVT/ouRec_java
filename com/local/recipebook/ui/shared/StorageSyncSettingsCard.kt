@@ -347,6 +347,121 @@ fun StorageSyncSettingsCard(
                     }
                 }
 
+                WispyHairlineDivider()
+
+                // --- Guest Locations (Read-Only Shelves with Independent Resync) ---
+                var guestLocations by remember { mutableStateOf(SafFolderSyncProvider.loadGuestLocations(context)) }
+                val guestFolderLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocumentTree()
+                ) { uri ->
+                    if (uri != null) {
+                        runCatching {
+                            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            context.contentResolver.takePersistableUriPermission(uri, flags)
+                        }
+                        val label = SafFolderSyncProvider.resolveFolderLabel(context, uri)
+                        val newLoc = com.local.recipebook.data.storage.GuestLocation(
+                            id = "guest_${System.currentTimeMillis()}",
+                            label = label,
+                            treeUri = uri.toString()
+                        )
+                        guestLocations = SafFolderSyncProvider.upsertGuestLocation(context, newLoc)
+                        statusMessage = "Added Guest shelf: [$label]"
+                    }
+                }
+
+                Text(
+                    text = "Guest locations (read-only shelves)",
+                    color = tokens.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Link a friend's shared folder as a Guest. Each spot gets its own read-only shelf and independent Resync—deletes never cross between Homes and Guests.",
+                    color = tokens.textSecondary,
+                    fontSize = 11.sp
+                )
+                WispyGhostButton(
+                    text = "Add guest folder",
+                    onClick = { guestFolderLauncher.launch(null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                guestLocations.forEach { loc ->
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = tokens.surface,
+                        border = BorderStroke(0.75.dp, tokens.border.copy(alpha = 0.55f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "[${loc.label}]",
+                                    color = tokens.textPrimary,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val sub = if (loc.lastSyncEpochMs > 0L) {
+                                    val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(loc.lastSyncEpochMs))
+                                    "${loc.recipeCount} recipes • Synced $fmt"
+                                } else {
+                                    "Not synced yet"
+                                }
+                                Text(sub, color = tokens.textSecondary, fontSize = 10.5.sp)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    enabled = !isBusy,
+                                    onClick = {
+                                        isBusy = true
+                                        statusMessage = "Resyncing [${loc.label}]..."
+                                        scope.launch {
+                                            val uri = android.net.Uri.parse(loc.treeUri)
+                                            val provider = SafFolderSyncProvider(context, uri)
+                                            provider.pullHostEnvelopesReadOnly()
+                                                .onSuccess { envs ->
+                                                    val count = envs.sumOf { it.recipes.size }
+                                                    val updated = loc.copy(
+                                                        lastSyncEpochMs = System.currentTimeMillis(),
+                                                        recipeCount = count
+                                                    )
+                                                    guestLocations = SafFolderSyncProvider.upsertGuestLocation(context, updated)
+                                                    statusMessage = "Resynced [${loc.label}]: $count recipe(s) visible."
+                                                }
+                                                .onFailure { err ->
+                                                    statusMessage = err.message ?: "Could not resync [${loc.label}]."
+                                                }
+                                            isBusy = false
+                                        }
+                                    },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.height(30.dp)
+                                ) {
+                                    Text("Resync", color = tokens.accent, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                                }
+                                IconButton(
+                                    onClick = {
+                                        guestLocations = SafFolderSyncProvider.removeGuestLocation(context, loc.id)
+                                        statusMessage = "Removed Guest shelf [${loc.label}]."
+                                    },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(Icons.Rounded.Close, "Remove guest location", tint = tokens.textSecondary, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+
                 statusMessage?.let { msg ->
                     Text(
                         text = msg,

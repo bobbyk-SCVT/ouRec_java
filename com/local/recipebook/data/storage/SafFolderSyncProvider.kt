@@ -28,6 +28,16 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+
+@kotlinx.serialization.Serializable
+data class GuestLocation(
+    val id: String,
+    val label: String,
+    val treeUri: String,
+    val lastSyncEpochMs: Long = 0L,
+    val recipeCount: Int = 0
+)
+
 class SafFolderSyncProvider(
     private val context: Context,
     private val treeUri: Uri,
@@ -116,6 +126,32 @@ class SafFolderSyncProvider(
         }
     }
 
+    /**
+     * Writes THIS device's guest snapshot into guests/device-<installId>.json inside a host's shared folder.
+     * Tombstones are intentionally cleared so a guest can NEVER delete a host's recipes.
+     */
+    suspend fun pushGuestEnvelope(envelope: RemoteSnapshotEnvelope): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the guest folder.")
+            require(root.canWrite()) { "Guest folder is read-only." }
+            val safeGuest = envelope.copy(deletedIds = emptyMap())
+            val payload = json.encodeToString(safeGuest)
+            val guestsDir = root.findFile("guests")?.takeIf { it.isDirectory }
+                ?: root.createDirectory("guests")
+                ?: error("Could not create guests/ folder.")
+            val safeId = safeGuest.deviceInstallId.ifBlank { "unknown" }
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            writeAtomicFile(guestsDir, "device-$safeId.json", payload)
+        }
+    }
+
+    /**
+     * Reads all host recipes/meals from sync/ (and fallback ourecipes-latest.json) WITHOUT applying
+     * tombstones to the local library. Used to populate a locked, read-only Guest Shelf.
+     */
+    suspend fun pullHostEnvelopesReadOnly(): Result<List<RemoteSnapshotEnvelope>> = pullEnvelopes()
+
     override suspend fun listRemoteFiles(): Result<List<String>> = withContext(Dispatchers.IO) {
         runCatching {
             val root = DocumentFile.fromTreeUri(context, treeUri)
@@ -171,6 +207,34 @@ class SafFolderSyncProvider(
         private const val PREF_SYNC_POLICY = "remote_sync_policy"
         private const val PREF_LAST_SYNC_EPOCH = "remote_sync_last_epoch"
         private const val PREF_DELETED_TOMBSTONES = "remote_sync_deleted_tombstones"
+        private const val PREF_GUEST_LOCATIONS = "remote_sync_guest_locations"
+
+        private val guestJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+        fun loadGuestLocations(context: Context): List<GuestLocation> {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val raw = prefs.getString(PREF_GUEST_LOCATIONS, null)?.takeIf { it.isNotBlank() } ?: return emptyList()
+            return runCatching { guestJson.decodeFromString<List<GuestLocation>>(raw) }.getOrDefault(emptyList())
+        }
+
+        fun saveGuestLocations(context: Context, list: List<GuestLocation>) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putString(PREF_GUEST_LOCATIONS, guestJson.encodeToString(list)).apply()
+        }
+
+        fun upsertGuestLocation(context: Context, loc: GuestLocation): List<GuestLocation> {
+            val current = loadGuestLocations(context).toMutableList()
+            val idx = current.indexOfFirst { it.id == loc.id || it.treeUri == loc.treeUri }
+            if (idx >= 0) current[idx] = loc else current.add(loc)
+            saveGuestLocations(context, current)
+            return current
+        }
+
+        fun removeGuestLocation(context: Context, id: String): List<GuestLocation> {
+            val updated = loadGuestLocations(context).filterNot { it.id == id }
+            saveGuestLocations(context, updated)
+            return updated
+        }
 
         fun loadDeletedTombstones(context: Context): Map<String, Long> {
             val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
