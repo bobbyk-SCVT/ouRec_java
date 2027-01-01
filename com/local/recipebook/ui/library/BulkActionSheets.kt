@@ -32,6 +32,8 @@ fun BulkSelectionBar(
     onClear: () -> Unit,
     onOpenMode: (BulkEditMode) -> Unit,
     onToggleFavoriteAll: () -> Unit,
+    onToggleShareWithGuestsAll: () -> Unit = {},
+    anyGuestVisible: Boolean = true,
     onExportSelected: () -> Unit,
     onDeleteSelected: () -> Unit
 ) {
@@ -67,6 +69,14 @@ fun BulkSelectionBar(
                 IconButton(onClick = onToggleFavoriteAll, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_FAVORITE)) {
                     Icon(Icons.Rounded.Favorite, "Toggle favorite", tint = tokens.accent, modifier = Modifier.size(18.dp))
                 }
+            IconButton(onClick = onToggleShareWithGuestsAll, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_SHARE_GUESTS)) {
+                Icon(
+                    imageVector = if (anyGuestVisible) Icons.Rounded.Lock else Icons.Rounded.Public,
+                    contentDescription = if (anyGuestVisible) "Set Home only" else "Share with guests",
+                    tint = tokens.accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
                 IconButton(onClick = { onOpenMode(BulkEditMode.RATE) }, modifier = Modifier.size(34.dp).tourTarget(TourTargetId.BULK_BAR_RATE)) {
                     Icon(Icons.Rounded.Star, "Rate selected", tint = tokens.accent, modifier = Modifier.size(19.dp))
                 }

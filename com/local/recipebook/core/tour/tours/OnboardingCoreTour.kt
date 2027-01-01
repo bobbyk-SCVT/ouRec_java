@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val onboardingCore = TourManifest(
     id = TourRegistry.ONBOARDING_ID,
-    version = 6,
+    version = 7,
     kind = TourKind.ONBOARDING,
     title = "Welcome to ouRecipes",
     summary = "An overview of smart shelves, multi-select bulk actions, the side rail, and private sharing.",
@@ -65,6 +65,13 @@ val onboardingCore = TourManifest(
             targetId = TourTargetId.BULK_BAR_FAVORITE,
             title = "Mark your go-to favorites",
             body = "Tap the heart to toggle favorites! Favoriting is your way of telling ouRecipes, \"I make this often and love it.\" It lets you filter any shelf or meal-planner pick down to your tried-and-true dishes so your best recipes rise right to the top.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ob_bulk_share_guests",
+            targetId = TourTargetId.BULK_BAR_SHARE_GUESTS,
+            title = "Toggle Home-only / Guests",
+            body = "Tap the lock/globe icon to switch selected items between Guest-visible and Home-only. Home-only recipes still back up safely to your household folder—they're just hidden from friends linked as Guests.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

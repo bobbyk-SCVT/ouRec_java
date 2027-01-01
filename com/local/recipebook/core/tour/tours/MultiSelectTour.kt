@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val multiSelectTour = TourManifest(
     id = TourRegistry.MULTI_SELECT_TOUR_ID,
-    version = 4,
+    version = 3,
     kind = TourKind.ONBOARDING,
     title = "Multi-Select & Bulk Editing",
     summary = "Select multiple recipes at once to move them into collections, update tags, favorite, rate, export, or delete in bulk.",
@@ -28,7 +28,7 @@ val multiSelectTour = TourManifest(
             id = "ms_bar",
             targetId = TourTargetId.BULK_BAR_CONTAINER,
             title = "Your Bulk Selection Bar",
-            body = "Whenever you select one or more recipes or meals, this bar appears at the bottom so you can organize, favorite, rate, switch Home / Guest sharing, export, or delete in a batch.",
+            body = "Whenever you select one or more recipes or meals, this bar appears at the bottom so you can make changes in a batch instead of opening each card individually.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
@@ -43,6 +43,13 @@ val multiSelectTour = TourManifest(
             targetId = TourTargetId.BULK_BAR_FAVORITE,
             title = "Mark your go-to favorites",
             body = "Favoriting flags the dishes you truly love and cook on repeat—making it easy to filter any shelf or meal-planner suggestion down to your tried-and-true hits.",
+            gesture = TourGesture.OBSERVE
+        ),
+        TourStep(
+            id = "ms_share_guests",
+            targetId = TourTargetId.BULK_BAR_SHARE_GUESTS,
+            title = "Switch Home-only / Guests",
+            body = "Recipes default to Guest-visible so friends see them right away. Tap this lock/globe icon to keep the selected batch Home-only (or open them back up to Guests) in one tap.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

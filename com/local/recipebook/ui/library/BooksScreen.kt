@@ -495,6 +495,7 @@ fun BooksScreen(
     onBulkAddTag: (Set<String>, Set<String>, String) -> Unit = { _, _, _ -> },
     onBulkRemoveTag: (Set<String>, Set<String>, String) -> Unit = { _, _, _ -> },
     onBulkSetFavorite: (Set<String>, Set<String>, Boolean) -> Unit = { _, _, _ -> },
+    onBulkSetShareWithGuests: (Set<String>, Set<String>, Boolean) -> Unit = { _, _, _ -> },
     onBulkRate: (Set<String>, Set<String>, Int) -> Unit = { _, _, _ -> },
     onBulkDelete: (Set<String>, Set<String>) -> Unit = { _, _ -> },
     onImportRawText: (String) -> Unit,
@@ -920,8 +921,16 @@ fun BooksScreen(
                     onClear = ::clearSelection,
                     onOpenMode = { activeBulkMode = it },
                     onToggleFavoriteAll = {
-                        val anyFav = selectedRecipeIds.any { recipesById[it]?.isFavorite == false } || selectedMealIds.any { id -> meals.firstOrNull { it.id == id }?.isFavorite == false }
+                        val anyFav = selectedRecipeIds.any { recipesById[it]?.isFavorite == false } ||
+                                selectedMealIds.any { id -> meals.firstOrNull { it.id == id }?.isFavorite == false }
                         onBulkSetFavorite(selectedRecipeIds, selectedMealIds, anyFav)
+                    },
+                    anyGuestVisible = recipes.any { it.id in selectedRecipeIds && it.shareWithGuests } ||
+                            meals.any { it.id in selectedMealIds && it.shareWithGuests },
+                    onToggleShareWithGuestsAll = {
+                        val anyShared = recipes.any { it.id in selectedRecipeIds && it.shareWithGuests } ||
+                                meals.any { it.id in selectedMealIds && it.shareWithGuests }
+                        onBulkSetShareWithGuests(selectedRecipeIds, selectedMealIds, !anyShared)
                     },
                     onExportSelected = {
                         exportFocusRecipe = selectedRecipeIds.firstOrNull()?.let { recipesById[it] }
