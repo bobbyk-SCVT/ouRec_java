@@ -1241,6 +1241,10 @@ fun BrandSettingsSheet(
             }
 
             item {
+                StorageSyncSettingsCard()
+            }
+
+            item {
                 AppInfoCard()
             }
         }

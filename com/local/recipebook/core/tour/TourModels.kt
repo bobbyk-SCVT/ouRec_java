@@ -91,6 +91,7 @@ data class TourManifest(
 }
 
 object TourRegistry {
+    const val BACKUP_SYNC_TOUR_ID = "backup_and_sync"
     const val ONBOARDING_ID = "onboarding_core"
     const val CREATE_SHELF_TOUR_ID = "create_custom_shelf"
     const val SIDE_RAIL_TOUR_ID = "side_rail_overview"
@@ -106,6 +107,7 @@ object TourRegistry {
 
     val createCustomShelfTour: TourManifest get() = com.local.recipebook.core.tour.tours.createCustomShelfTour
     val sideRailTour: TourManifest get() = com.local.recipebook.core.tour.tours.sideRailTour
+    val backupSyncTour: TourManifest get() = com.local.recipebook.core.tour.tours.backupSyncTour
     val onboardingCore: TourManifest get() = com.local.recipebook.core.tour.tours.onboardingCore
     val searchAndTokensTour: TourManifest get() = com.local.recipebook.core.tour.tours.searchAndTokensTour
     val plannerPlanTour: TourManifest get() = com.local.recipebook.core.tour.tours.plannerPlanTour
@@ -118,6 +120,7 @@ object TourRegistry {
 
     val allManifests: List<TourManifest> = listOf(
         soundBasicTour,
+        backupSyncTour,
         onboardingCore,
         createCustomShelfTour,
         sideRailTour,

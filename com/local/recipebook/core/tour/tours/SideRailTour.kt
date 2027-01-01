@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val sideRailTour = TourManifest(
     id = TourRegistry.SIDE_RAIL_TOUR_ID,
-    version = 1,
+    version = 2,
     kind = TourKind.ONBOARDING,
     title = "The Side Rail & Layers",
     summary = "A guided look at every tool tucked into the floating right-edge rail.",
@@ -43,7 +43,7 @@ val sideRailTour = TourManifest(
             id = "rail_settings",
             targetId = TourTargetId.RAIL_SETTINGS_ICON,
             title = "Settings & Guided Tours",
-            body = "Customize your color theme, brand logo, wispy surface style, cover art, app updates, and replay any Guided Tour right here.",
+            body = "Customize your color theme, brand logo, wispy surface style, cover art, Storage, backup & profile, app updates, and replay any Guided Tour right here.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

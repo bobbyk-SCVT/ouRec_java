@@ -1,0 +1,324 @@
+/*
+ * ARCH CONTRACT — StorageSyncSettingsCard
+ * Role: Collapsible Settings card for Kitchen Profile (attribution), Storage & Sync folder root (SAF),
+ *       SyncPolicy selector, and manual Back Up / Restore actions.
+ * Owns: UI state for picking a folder via OpenDocumentTree, saving profile name/handle, and triggering push/pull.
+ * Does NOT own: Low-level file I/O (SafFolderSyncProvider) or network Pro backends (future plugins).
+ * Depends on: core.identity.PrefsInstallIdentityStore, core.source.SyncPolicy, data.storage.SafFolderSyncProvider
+ * Invariant: Plain-language zero-jargon labels; Android SAF folder (Drive, Dropbox, Nextcloud, Syncthing, local) is the sole backup/sync UI.
+ */
+package com.local.recipebook.ui.shared
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.local.recipebook.core.identity.PrefsInstallIdentityStore
+import com.local.recipebook.core.source.SyncPolicy
+import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.data.storage.ImportDuplicateMode
+import com.local.recipebook.data.storage.LocalRecipeStore
+import com.local.recipebook.data.storage.SafFolderSyncProvider
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun StorageSyncSettingsCard(
+    modifier: Modifier = Modifier
+) {
+    val tokens = LocalThemeTokens.current
+    val chrome = LocalOverlayChrome.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val localStore = remember(context) { LocalRecipeStore(context) }
+    val identityStore = remember(context) { PrefsInstallIdentityStore(context) }
+
+    var expanded by remember { mutableStateOf(false) }
+    var isBusy by remember { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    var profile by remember { mutableStateOf(identityStore.loadUserProfile()) }
+    var draftDisplayName by remember { mutableStateOf(profile.displayName) }
+    var draftHandle by remember { mutableStateOf(profile.handle) }
+
+    var savedTreeUri by remember { mutableStateOf(SafFolderSyncProvider.loadSavedTreeUri(context)) }
+    var syncPolicy by remember { mutableStateOf(SafFolderSyncProvider.loadSyncPolicy(context)) }
+    var lastSyncEpoch by remember { mutableLongStateOf(SafFolderSyncProvider.loadLastSyncEpoch(context)) }
+
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+            }
+            SafFolderSyncProvider.saveTreeUri(context, uri)
+            savedTreeUri = uri
+            if (syncPolicy == SyncPolicy.LOCAL_ONLY) {
+                syncPolicy = SyncPolicy.MANUAL_PUSH_PULL
+                SafFolderSyncProvider.saveSyncPolicy(context, syncPolicy)
+            }
+            statusMessage = "Folder linked: ${SafFolderSyncProvider.resolveFolderLabel(context, uri)}"
+        }
+    }
+
+    val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
+    val sectionBorder = if (borderAlpha > 0f) {
+        BorderStroke(
+            OverlayChrome.InnerBorderWidth,
+            if (expanded) tokens.accent else tokens.accent.copy(alpha = (borderAlpha * 0.65f).coerceIn(0f, 1f))
+        )
+    } else null
+
+    Surface(
+        shape = RoundedCornerShape(chrome.cornerRadiusDp.dp),
+        color = tokens.surfaceElevated,
+        border = sectionBorder,
+        modifier = modifier
+            .fillMaxWidth()
+            .animateContentSize()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded },
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Storage, backup & profile",
+                        color = tokens.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Text(
+                        text = if (savedTreeUri != null) {
+                            "Folder: ${SafFolderSyncProvider.resolveFolderLabel(context, savedTreeUri!!)}"
+                        } else {
+                            "Local only • Tap to link a backup folder"
+                        },
+                        color = tokens.textSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    tint = tokens.textSecondary
+                )
+            }
+
+            if (expanded) {
+                WispyHairlineDivider()
+
+                // --- Kitchen Profile (Local Attribution) ---
+                Text(
+                    text = "Kitchen profile (optional)",
+                    color = tokens.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = draftDisplayName,
+                        onValueChange = {
+                            draftDisplayName = it
+                            val next = profile.copy(displayName = it, handle = draftHandle)
+                            profile = next
+                            identityStore.saveUserProfile(next)
+                        },
+                        label = { Text("Name") },
+                        placeholder = { Text("e.g. Bobby") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = draftHandle,
+                        onValueChange = {
+                            draftHandle = it
+                            val next = profile.copy(displayName = draftDisplayName, handle = it)
+                            profile = next
+                            identityStore.saveUserProfile(next)
+                        },
+                        label = { Text("Handle") },
+                        placeholder = { Text("@kitchen") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                WispyHairlineDivider()
+
+                // --- Backup / Sync Folder Picker ---
+                Text(
+                    text = "Backup & sync folder",
+                    color = tokens.textPrimary,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Pick any folder on your phone, SD card, Google Drive, Dropbox, Nextcloud, or Syncthing.",
+                    color = tokens.textSecondary,
+                    fontSize = 11.5.sp
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    WispyPrimaryButton(
+                        text = if (savedTreeUri == null) "Choose folder" else "Change folder",
+                        onClick = { folderPickerLauncher.launch(savedTreeUri) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (savedTreeUri != null) {
+                        WispyGhostButton(
+                            text = "Unlink",
+                            onClick = {
+                                SafFolderSyncProvider.saveTreeUri(context, null)
+                                savedTreeUri = null
+                                syncPolicy = SyncPolicy.LOCAL_ONLY
+                                SafFolderSyncProvider.saveSyncPolicy(context, syncPolicy)
+                                statusMessage = "Folder unlinked. Your library stays safe on this device."
+                            }
+                        )
+                    }
+                }
+
+                if (savedTreeUri != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            SyncPolicy.LOCAL_ONLY to "Local",
+                            SyncPolicy.MANUAL_PUSH_PULL to "Manual",
+                            SyncPolicy.AUTO_SYNC to "Auto"
+                        ).forEach { (policy, label) ->
+                            FilterChip(
+                                selected = syncPolicy == policy,
+                                onClick = {
+                                    syncPolicy = policy
+                                    SafFolderSyncProvider.saveSyncPolicy(context, policy)
+                                },
+                                label = { Text(label, fontSize = 11.5.sp) }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WispyPrimaryButton(
+                            text = if (isBusy) "Working..." else "Back up now",
+                            onClick = {
+                                if (!isBusy) {
+                                    isBusy = true
+                                    statusMessage = "Backing up library..."
+                                    scope.launch {
+                                        val provider = SafFolderSyncProvider(context, savedTreeUri!!, syncPolicy)
+                                        val env = SafFolderSyncProvider.buildLocalEnvelope(context, localStore)
+                                        provider.pushEnvelope(env)
+                                            .onSuccess {
+                                                val now = System.currentTimeMillis()
+                                                SafFolderSyncProvider.saveLastSyncEpoch(context, now)
+                                                lastSyncEpoch = now
+                                                statusMessage = "Backup complete (${env.recipes.size} recipes, ${env.meals.size} meals)."
+                                            }
+                                            .onFailure { err ->
+                                                statusMessage = err.message ?: "Backup failed."
+                                            }
+                                        isBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        WispyGhostButton(
+                            text = "Merge from folder",
+                            onClick = {
+                                if (!isBusy) {
+                                    isBusy = true
+                                    statusMessage = "Checking folder..."
+                                    scope.launch {
+                                        val provider = SafFolderSyncProvider(context, savedTreeUri!!, syncPolicy)
+                                        provider.pullEnvelopes()
+                                            .onSuccess { envelopes ->
+                                                if (envelopes.isEmpty()) {
+                                                    statusMessage = "No backup files found in this folder yet."
+                                                } else {
+                                                    var totalRecipes = 0
+                                                    envelopes.forEach { env ->
+                                                        if (env.recipes.isNotEmpty()) {
+                                                            val res = localStore.mergeRecipesWithRemap(env.recipes, ImportDuplicateMode.UPDATE_EXISTING)
+                                                            totalRecipes += res.affectedCount
+                                                            if (env.meals.isNotEmpty()) {
+                                                                localStore.mergeMeals(env.meals, res.idRemap, ImportDuplicateMode.UPDATE_EXISTING)
+                                                            }
+                                                        }
+                                                    }
+                                                    statusMessage = "Merged $totalRecipes recipe update(s) from ${envelopes.size} device file(s)."
+                                                }
+                                            }
+                                            .onFailure { err ->
+                                                statusMessage = err.message ?: "Could not read folder."
+                                            }
+                                        isBusy = false
+                                    }
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    if (lastSyncEpoch > 0L) {
+                        val formatted = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(lastSyncEpoch))
+                        Text(
+                            text = "Last backup: $formatted",
+                            color = tokens.textSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+
+                statusMessage?.let { msg ->
+                    Text(
+                        text = msg,
+                        color = tokens.accent,
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+            }
+        }
+    }
+}

@@ -1,0 +1,241 @@
+/*
+ * ARCH CONTRACT — SafFolderSyncProvider
+ * Role: Android Storage Access Framework (SAF) folder backup & household sync provider implementing RemoteStorageProvider.
+ * Owns: Persisted tree URI read/write, atomic temp-then-rename envelope writes, rotating history/ snapshots,
+ *       and per-device sync/device-<installId>.json discovery for conflict-free household merges.
+ * Does NOT own: UI pickers (StorageSyncSettingsCard) or library merge conflict resolution (RemoteSyncCoordinator).
+ * Depends on: core.source.RemoteStorageProvider, core.source.RemoteSnapshotEnvelope, androidx.documentfile.provider.DocumentFile
+ * Invariant: Never overwrite a live snapshot with partial JSON; always exclude device-only secrets (gemini_api_key).
+ */
+package com.local.recipebook.data.storage
+
+import android.content.Context
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
+import com.local.recipebook.core.identity.PrefsInstallIdentityStore
+import com.local.recipebook.core.source.RemoteBackendKind
+import com.local.recipebook.core.source.RemoteSnapshotEnvelope
+import com.local.recipebook.core.source.RemoteStorageProvider
+import com.local.recipebook.core.source.SourceDescriptor
+import com.local.recipebook.core.source.SourceKind
+import com.local.recipebook.core.source.SyncPolicy
+import com.local.recipebook.core.source.WorkspaceStateSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+class SafFolderSyncProvider(
+    private val context: Context,
+    private val treeUri: Uri,
+    private val syncPolicy: SyncPolicy = SyncPolicy.MANUAL_PUSH_PULL
+) : RemoteStorageProvider {
+
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        coerceInputValues = true
+    }
+
+    override val kind: RemoteBackendKind = RemoteBackendKind.SAF_FOLDER
+
+    override val descriptor: SourceDescriptor = SourceDescriptor(
+        id = "saf_${treeUri.hashCode()}",
+        label = resolveFolderLabel(context, treeUri),
+        kind = SourceKind.CLOUD_FOLDER,
+        syncPolicy = syncPolicy,
+        readOnly = false,
+        endpointHint = treeUri.toString()
+    )
+
+    override suspend fun testConnection(): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            require(root.exists() && root.canWrite()) { "Selected folder is not writable." }
+            "Connected to ${root.name ?: "folder"}"
+        }
+    }
+
+    override suspend fun pushEnvelope(envelope: RemoteSnapshotEnvelope): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            require(root.canWrite()) { "Selected folder is not writable." }
+
+            val payload = json.encodeToString(envelope)
+            require(payload.isNotBlank() && payload.trimStart().startsWith("{")) {
+                "Generated snapshot failed integrity check."
+            }
+
+            // 1. Write latest snapshot atomically via temp file
+            writeAtomicFile(root, "ourecipes-latest.json", payload)
+
+            // 2. Write per-device household dropbox file: sync/device-<installId>.json
+            val syncDir = root.findFile("sync")?.takeIf { it.isDirectory }
+                ?: root.createDirectory("sync")
+                ?: error("Could not create sync/ folder.")
+            val safeId = envelope.deviceInstallId.ifBlank { "unknown" }
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            writeAtomicFile(syncDir, "device-$safeId.json", payload)
+
+            // 3. Rotating backup in history/ (keep last 5)
+            val historyDir = root.findFile("history")?.takeIf { it.isDirectory }
+                ?: root.createDirectory("history")
+            if (historyDir != null) {
+                val stamp = SimpleDateFormat("yyyy-MM-dd_HHmmss", Locale.US).format(Date())
+                writeAtomicFile(historyDir, "backup-$stamp.json", payload)
+                pruneHistory(historyDir, keepCount = 5)
+            }
+        }
+    }
+
+    override suspend fun pullEnvelopes(): Result<List<RemoteSnapshotEnvelope>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            val envelopes = mutableListOf<RemoteSnapshotEnvelope>()
+
+            // Read household per-device dropboxes first
+            val syncDir = root.findFile("sync")?.takeIf { it.isDirectory }
+            syncDir?.listFiles()?.filter { it.isFile && it.name?.endsWith(".json") == true }?.forEach { file ->
+                readEnvelopeFile(file)?.let { envelopes.add(it) }
+            }
+
+            // Fallback: read ourecipes-latest.json if no sync/ files exist yet
+            if (envelopes.isEmpty()) {
+                root.findFile("ourecipes-latest.json")?.takeIf { it.isFile }?.let { file ->
+                    readEnvelopeFile(file)?.let { envelopes.add(it) }
+                }
+            }
+            envelopes
+        }
+    }
+
+    override suspend fun listRemoteFiles(): Result<List<String>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            root.listFiles().mapNotNull { it.name }.sorted()
+        }
+    }
+
+    private fun readEnvelopeFile(file: DocumentFile): RemoteSnapshotEnvelope? {
+        return runCatching {
+            val raw = context.contentResolver.openInputStream(file.uri)?.bufferedReader()?.use { it.readText() }
+                ?: return null
+            json.decodeFromString<RemoteSnapshotEnvelope>(raw)
+        }.getOrNull()
+    }
+
+    private fun writeAtomicFile(parent: DocumentFile, fileName: String, content: String) {
+        val tempName = "$fileName.tmp"
+        parent.findFile(tempName)?.delete()
+        val tempFile = parent.createFile("application/json", tempName)
+            ?: error("Could not create temporary file $tempName.")
+        context.contentResolver.openOutputStream(tempFile.uri, "wt")?.use { out ->
+            out.write(content.toByteArray(Charsets.UTF_8))
+            out.flush()
+        } ?: error("Could not open output stream for $tempName.")
+
+        parent.findFile(fileName)?.delete()
+        val renamed = tempFile.renameTo(fileName)
+        if (!renamed) {
+            // Fallback write directly if provider rejects renameTo
+            val target = parent.findFile(fileName)
+                ?: parent.createFile("application/json", fileName)
+                ?: error("Could not create $fileName.")
+            context.contentResolver.openOutputStream(target.uri, "wt")?.use { out ->
+                out.write(content.toByteArray(Charsets.UTF_8))
+                out.flush()
+            }
+            tempFile.delete()
+        }
+    }
+
+    private fun pruneHistory(historyDir: DocumentFile, keepCount: Int) {
+        val backups = historyDir.listFiles()
+            .filter { it.isFile && it.name?.startsWith("backup-") == true && it.name?.endsWith(".json") == true }
+            .sortedByDescending { it.name.orEmpty() }
+        if (backups.size > keepCount) {
+            backups.drop(keepCount).forEach { it.delete() }
+        }
+    }
+
+    companion object {
+        private const val PREF_SYNC_TREE_URI = "remote_sync_tree_uri"
+        private const val PREF_SYNC_POLICY = "remote_sync_policy"
+        private const val PREF_LAST_SYNC_EPOCH = "remote_sync_last_epoch"
+
+        fun resolveFolderLabel(context: Context, uri: Uri): String {
+            return runCatching {
+                DocumentFile.fromTreeUri(context, uri)?.name?.takeIf { it.isNotBlank() } ?: "Selected Folder"
+            }.getOrDefault("Selected Folder")
+        }
+
+        fun loadSavedTreeUri(context: Context): Uri? {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val raw = prefs.getString(PREF_SYNC_TREE_URI, null)?.takeIf { it.isNotBlank() } ?: return null
+            return runCatching { Uri.parse(raw) }.getOrNull()
+        }
+
+        fun saveTreeUri(context: Context, uri: Uri?) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            prefs.edit().apply {
+                if (uri == null) remove(PREF_SYNC_TREE_URI) else putString(PREF_SYNC_TREE_URI, uri.toString())
+            }.apply()
+        }
+
+        fun loadSyncPolicy(context: Context): SyncPolicy {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val raw = prefs.getString(PREF_SYNC_POLICY, null) ?: return SyncPolicy.LOCAL_ONLY
+            return runCatching { SyncPolicy.valueOf(raw) }.getOrDefault(SyncPolicy.LOCAL_ONLY)
+        }
+
+        fun saveSyncPolicy(context: Context, policy: SyncPolicy) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putString(PREF_SYNC_POLICY, policy.name).apply()
+        }
+
+        fun loadLastSyncEpoch(context: Context): Long {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            return prefs.getLong(PREF_LAST_SYNC_EPOCH, 0L)
+        }
+
+        fun saveLastSyncEpoch(context: Context, epochMs: Long) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putLong(PREF_LAST_SYNC_EPOCH, epochMs).apply()
+        }
+
+        fun buildLocalEnvelope(
+            context: Context,
+            store: LocalRecipeStore
+        ): RemoteSnapshotEnvelope {
+            val identityStore = PrefsInstallIdentityStore(context)
+            val profile = identityStore.loadUserProfile()
+            return RemoteSnapshotEnvelope(
+                schemaVersion = 1,
+                deviceInstallId = profile.installId,
+                ownerProfile = profile,
+                exportedAtEpochMs = System.currentTimeMillis(),
+                recipes = store.loadRecipes(),
+                meals = store.loadMeals(),
+                workspace = WorkspaceStateSnapshot(
+                    smartShelves = store.loadSmartShelves(),
+                    weeklyMealPlan = store.loadWeeklyMealPlan(),
+                    mealReadyTimes = store.loadMealReadyTimes(),
+                    ongoingGroceryItems = store.loadOngoingGroceryItems(),
+                    checkedGroceryKeys = store.loadCheckedGroceryKeys(),
+                    conversionOverrides = store.loadConversionRuleOverrides(),
+                    densityOverrides = store.loadDensityOverrides(),
+                    customSubstitutions = store.loadCustomSubstitutions(),
+                    collectionCovers = store.loadCollectionCovers()
+                )
+            )
+        }
+    }
+}
