@@ -67,4 +67,5 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 5 (A–C) — `SigilOmniField` v2 Sitewide Sweep Complete:** Built Rule 3B.7 and migrated `OrganizeModalSheet`, `FilterBottomSheet`, `ShelfConfigDialog`, `ImportCookbookDialog`, `RecipeEditorSections`, and `BooksHeaderSection`.
 - [x] **Step 6 (A–B) — I/O Pipeline Audit, Rules & Fixes:** Locked Section 3C rules, added `<recipeBook>` XML import to `RecipeExporter`, added `includeNotes`/`redactPrivateNotes` rendering to `CookbookPdfExporter`, and aligned PDF/QR filenames.
 - [x] **Step 7 — Formalize & Audit `GlobalPulloutActionTab`:** Registered `GlobalPulloutActionTab` in Section 2, locked **Rule 3B.8** into `ARCHITECTURE_LEDGER.md`, added `ARCH CONTRACT` header to `AppNavigation.kt`, removed unused `railBorder`, and retired dead duplicate `PulloutActionTab` from `BooksScreen.kt`.
-- [ ] **Step 8 — Next Initiative (Open):** Ready for your next feature or refinement!
+- [x] **Step 8 — Main Search `SigilOmniField` Integration:** Migrated `BooksHeaderSection.kt` include/exclude bars to `SigilOmniField` v2 wired with live library `searchCatalogItems` from `BooksScreen.kt` (meals, collections, tags, ingredients, equipment).
+- [ ] **Step 9 — Next Initiative (Open):** Ready for your next feature or refinement!

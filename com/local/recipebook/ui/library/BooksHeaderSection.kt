@@ -1,6 +1,16 @@
 /*
+ * ARCH CONTRACT — BooksHeaderSection
+ * Role: Library header with brand home/reset button, compact SigilOmniField search bar with live floating hints,
+ *       optional Hide (exclude) SigilOmniField, active filter chip strip, and Pin Shelf CTA.
+ * Owns: Search expand/collapse focus state and active FilterToken chip strip rendering.
+ * Does NOT own: Filter evaluation logic (LibraryFilterEngine), library persistence, or omni-input internals (SigilOmniField).
+ * Depends on: ui.shared.BrandHeader, ui.shared.SigilOmniField, ui.shared.LocalOverlayChrome, ui.tour.tourTarget
+ * Invariant: Reuse SigilOmniField for search/exclude inputs so main search shares the exact same sigil dropdown & floating hint cloud;
+ *            preserve TourTargetId.SEARCH_INPUT_FIELD and TourTargetId.SEARCH_ICON_BUTTON.
+ */
+/*
  * FILE MAP
- * - BooksHeaderSection: brand header (home/reset), search bar (collapses to spyglass on focus loss or X tap),
+ * - BooksHeaderSection: brand header (home/reset), SigilOmniField search bar (collapses to spyglass on X tap),
  *   exclude drawer, filter badge, view toggle
  * - ActiveFilterStrip: typed FilterToken chips + Pin Shelf
  */
@@ -13,9 +23,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -23,20 +30,26 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
-import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.storage.LibraryViewMode
 import com.local.recipebook.ui.shared.BrandHeader
-import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.SigilOmniField
+import com.local.recipebook.ui.shared.SigilOption
+import com.local.recipebook.ui.shared.SigilSuggestionItem
+import com.local.recipebook.ui.tour.tourTarget
+
+private val SEARCH_SIGILS = listOf(
+    SigilOption(FilterSigil.MEAL.prefix, FilterSigil.MEAL.label),
+    SigilOption(FilterSigil.CATEGORY.prefix, FilterSigil.CATEGORY.label),
+    SigilOption(FilterSigil.TAG.prefix, FilterSigil.TAG.label),
+    SigilOption(FilterSigil.INGREDIENT.prefix, FilterSigil.INGREDIENT.label),
+    SigilOption(FilterSigil.EQUIPMENT.prefix, FilterSigil.EQUIPMENT.label)
+)
 
 @Composable
 fun BooksHeaderSection(
@@ -49,6 +62,7 @@ fun BooksHeaderSection(
     isExcludeExpanded: Boolean,
     includeTokens: List<FilterToken>,
     excludeTokens: List<FilterToken>,
+    catalogItems: List<SigilSuggestionItem> = emptyList(),
     activeFilterCount: Int,
     isFiltering: Boolean,
     favoritesOnlyFilter: Boolean,
@@ -69,14 +83,11 @@ fun BooksHeaderSection(
     onOpenPinShelf: () -> Unit
 ) {
     val tokens = LocalThemeTokens.current
-    val searchFocusRequester = remember { FocusRequester() }
-    var searchHasBeenFocused by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isSearchExpanded) {
-        if (isSearchExpanded) {
-            searchHasBeenFocused = false
-            searchFocusRequester.requestFocus()
-        }
+    val includeApplied = remember(includeTokens) {
+        includeTokens.map { SigilSuggestionItem(it.sigil.prefix, it.value) }
+    }
+    val excludeApplied = remember(excludeTokens) {
+        excludeTokens.map { SigilSuggestionItem(it.sigil.prefix, it.value) }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -89,80 +100,78 @@ fun BooksHeaderSection(
                     .animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                OutlinedTextField(
-                    value = includeQuery,
-                    onValueChange = onIncludeQueryChange,
-                    placeholder = {
-                        Text(
-                            "Search title, \$ingredient, #tag...",
-                            color = tokens.textSecondary,
-                            fontSize = 13.sp
-                        )
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(
-                        onSearch = { focusManager.clearFocus() },
-                        onDone = { focusManager.clearFocus() }
-                    ),
-                    trailingIcon = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(contentAlignment = Alignment.TopEnd) {
-                                IconButton(onClick = onOpenFilterSheet) {
-                                    Icon(
-                                        Icons.Rounded.Tune,
-                                        "Refine filters",
-                                        tint = if (activeFilterCount > 0) tokens.accent else tokens.textSecondary
-                                    )
-                                }
-                                if (activeFilterCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .padding(top = 6.dp, end = 6.dp)
-                                            .size(16.dp)
-                                            .background(tokens.accent, CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            activeFilterCount.toString(),
-                                            color = tokens.background,
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SigilOmniField(
+                        placeholder = "Search title, \$ingredient, #tag...",
+                        sigils = SEARCH_SIGILS,
+                        appliedItems = includeApplied,
+                        catalogItems = catalogItems,
+                        allowCreate = true,
+                        defaultPrefix = FilterSigil.TAG.prefix,
+                        onAddItem = { item ->
+                            onIncludeQueryChange(
+                                LibraryFilterEngine.appendTokenToQuery(includeQuery, item.rawToken)
+                            )
+                        },
+                        onRemoveItem = { item ->
+                            val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                            if (token != null) {
+                                onIncludeQueryChange(
+                                    LibraryFilterEngine.removeTokenFromQuery(includeQuery, token)
+                                )
                             }
-                            IconButton(onClick = {
-                                onIncludeQueryChange("")
-                                onExcludeQueryChange("")
-                                onSearchExpandedChange(false)
-                                searchHasBeenFocused = false
-                                focusManager.clearFocus()
-                            }) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    "Clear and close search",
-                                    tint = tokens.textSecondary
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .tourTarget(TourTargetId.SEARCH_INPUT_FIELD)
+                    )
+
+                    Box(contentAlignment = Alignment.TopEnd) {
+                        IconButton(onClick = onOpenFilterSheet, modifier = Modifier.size(38.dp)) {
+                            Icon(
+                                Icons.Rounded.Tune,
+                                "Refine filters",
+                                tint = if (activeFilterCount > 0) tokens.accent else tokens.textSecondary
+                            )
+                        }
+                        if (activeFilterCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 4.dp, end = 4.dp)
+                                    .size(16.dp)
+                                    .background(tokens.accent, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    activeFilterCount.toString(),
+                                    color = tokens.background,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(searchFocusRequester)
-                        .tourTarget(TourTargetId.SEARCH_INPUT_FIELD)
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) {
-                                searchHasBeenFocused = true
-                            } else if (searchHasBeenFocused) {
-                                searchHasBeenFocused = false
-                                if (includeQuery.isBlank() && excludeQuery.isBlank()) {
-                                    onSearchExpandedChange(false)
-                                }
-                            }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            onIncludeQueryChange("")
+                            onExcludeQueryChange("")
+                            onSearchExpandedChange(false)
+                            focusManager.clearFocus()
                         },
-                    shape = RoundedCornerShape((LocalOverlayChrome.current.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp)
-                )
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            "Clear and close search",
+                            tint = tokens.textSecondary
+                        )
+                    }
+                }
 
                 Row(
                     modifier = Modifier
@@ -187,31 +196,27 @@ fun BooksHeaderSection(
                 }
 
                 if (isExcludeExpanded) {
-                    OutlinedTextField(
-                        value = excludeQuery,
-                        onValueChange = onExcludeQueryChange,
-                        placeholder = {
-                            Text(
-                                "Hide: \$peanuts, %oven, #spicy...",
-                                color = tokens.textSecondary,
-                                fontSize = 13.sp
+                    SigilOmniField(
+                        accentColor = tokens.timerActive,
+                        placeholder = "Hide: \$peanuts, %oven, #spicy...",
+                        sigils = SEARCH_SIGILS,
+                        appliedItems = excludeApplied,
+                        catalogItems = catalogItems,
+                        allowCreate = true,
+                        defaultPrefix = FilterSigil.INGREDIENT.prefix,
+                        onAddItem = { item ->
+                            onExcludeQueryChange(
+                                LibraryFilterEngine.appendTokenToQuery(excludeQuery, item.rawToken)
                             )
                         },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(
-                            onSearch = { focusManager.clearFocus() },
-                            onDone = { focusManager.clearFocus() }
-                        ),
-                        trailingIcon = {
-                            if (excludeQuery.isNotEmpty()) {
-                                IconButton(onClick = { onExcludeQueryChange(""); focusManager.clearFocus() }) {
-                                    Icon(Icons.Rounded.Close, "Clear exclude", tint = tokens.textSecondary)
-                                }
+                        onRemoveItem = { item ->
+                            val token = LibraryFilterEngine.parseSingleToken(item.rawToken)
+                            if (token != null) {
+                                onExcludeQueryChange(
+                                    LibraryFilterEngine.removeTokenFromQuery(excludeQuery, token)
+                                )
                             }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape((LocalOverlayChrome.current.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp)
+                        }
                     )
                 }
             }

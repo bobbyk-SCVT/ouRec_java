@@ -67,6 +67,7 @@ import com.local.recipebook.domain.devices.KitchenDeviceHub
 import com.local.recipebook.domain.export.*
 import com.local.recipebook.domain.ingest.*
 import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.SigilSuggestionItem
 import com.local.recipebook.ui.shared.NutritionSnapshot
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.ui.shared.WispyGhostButton
@@ -110,6 +111,7 @@ private fun BooksContentBody(
     isExcludeExpanded: Boolean,
     includeTokens: List<FilterToken>,
     excludeTokens: List<FilterToken>,
+    searchCatalogItems: List<SigilSuggestionItem>,
     activeFilterCount: Int,
     isFiltering: Boolean,
     favoritesOnlyFilter: Boolean,
@@ -210,6 +212,7 @@ private fun BooksContentBody(
                     isExcludeExpanded = isExcludeExpanded,
                     includeTokens = includeTokens,
                     excludeTokens = excludeTokens,
+                    catalogItems = searchCatalogItems,
                     activeFilterCount = activeFilterCount,
                     isFiltering = isFiltering,
                     favoritesOnlyFilter = favoritesOnlyFilter,
@@ -698,6 +701,25 @@ fun BooksScreen(
         (recipes.flatMap { it.collections } + meals.flatMap { it.collections }).map { it.trim().removePrefix("&") }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
     }
     val availableMealNames = remember(meals) { meals.map { it.name.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() } }
+    val searchCatalogItems = remember(recipes, meals, availableLibraryTags, availableCategories, availableMealNames) {
+        buildList {
+            availableMealNames.forEach { add(SigilSuggestionItem(FilterSigil.MEAL.prefix, it)) }
+            availableCategories.forEach { add(SigilSuggestionItem(FilterSigil.CATEGORY.prefix, it)) }
+            availableLibraryTags.forEach { add(SigilSuggestionItem(FilterSigil.TAG.prefix, it)) }
+            recipes.flatMap { it.ingredients }
+                .map { it.name.trim().lowercase() }
+                .filter { it.length >= 2 }
+                .distinct()
+                .sorted()
+                .forEach { add(SigilSuggestionItem(FilterSigil.INGREDIENT.prefix, it)) }
+            recipes.flatMap { it.equipment }
+                .map { it.name.trim().lowercase() }
+                .filter { it.length >= 2 }
+                .distinct()
+                .sorted()
+                .forEach { add(SigilSuggestionItem(FilterSigil.EQUIPMENT.prefix, it)) }
+        }
+    }
 
     fun startQueueWorker() {
         if (isQueueWorkerRunning) return
@@ -941,6 +963,7 @@ fun BooksScreen(
             isExcludeExpanded = isExcludeExpanded,
             includeTokens = includeTokens,
             excludeTokens = excludeTokens,
+            searchCatalogItems = searchCatalogItems,
             activeFilterCount = activeFilterCount,
             isFiltering = isFiltering,
             favoritesOnlyFilter = favoritesOnlyFilter,
