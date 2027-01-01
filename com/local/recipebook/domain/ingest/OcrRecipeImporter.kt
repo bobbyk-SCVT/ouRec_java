@@ -166,6 +166,38 @@ object OcrRecipeImporter {
         return mergedLines.joinToString("\n")
     }
 
+    /**
+     * Heuristic check for low-quality / messy handwriting OCR output.
+     * Returns true when text looks like gibberish, stray symbols, or broken single-letter fragments.
+     */
+    fun looksLikeGarbage(text: String): Boolean {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return true
+        val lines = trimmed.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val nonSpaceChars = trimmed.filter { !it.isWhitespace() }
+        if (nonSpaceChars.isEmpty()) return true
+
+        val weirdSymbols = nonSpaceChars.count { !it.isLetterOrDigit() && it !in setOf(',', '.', '/', '-', '&', ':', ';', '(', ')', '\'', '"', '#') }
+        val symbolRatio = weirdSymbols.toFloat() / nonSpaceChars.length.toFloat()
+        if (symbolRatio > 0.22f) return true
+
+        val words = trimmed.split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.isEmpty()) return true
+
+        val avgWordLen = words.map { it.length }.average()
+        val singleCharRatio = words.count { it.length == 1 && it !in setOf("a", "A", "I", "1", "2", "3", "4", "5", "6", "7", "8", "9", "&") }.toFloat() / words.size.toFloat()
+        if (singleCharRatio > 0.35f) return true
+        if (words.size >= 4 && avgWordLen < 2.2) return true
+
+        val noVowelWords = words.count { w ->
+            w.length >= 3 && w.all { it.isLetter() } && w.none { it.lowercaseChar() in "aeiouy" }
+        }
+        val noVowelRatio = noVowelWords.toFloat() / words.size.toFloat()
+        if (noVowelRatio > 0.45f) return true
+
+        return lines.all { it.length <= 2 }
+    }
+
     private fun normalizeOcrLine(raw: String): String {
         return raw.trim()
             .replace(Regex("(\\d)\\s*/\\s*(\\d)"), "$1/$2")

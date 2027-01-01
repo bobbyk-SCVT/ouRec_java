@@ -404,7 +404,14 @@ class RecipeBookAppState(
     }
 
     fun saveMeal(meal: Meal) {
-        meals = activeSource.upsertMeal(meal)
+        val existing = meals.firstOrNull { it.id == meal.id }
+        val profileLabel = identityStore?.loadUserProfile()?.labelOrFallback
+        val stamped = meal.copy(
+            createdBy = meal.createdBy ?: existing?.createdBy ?: profileLabel,
+            lastEditedBy = profileLabel ?: meal.lastEditedBy,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        meals = activeSource.upsertMeal(stamped)
         closeMealEditor()
     }
 
@@ -480,7 +487,13 @@ class RecipeBookAppState(
 
     fun saveRecipe(saved: Recipe) {
         val existing = recipes.firstOrNull { it.id == saved.id }
-        val stamped = saved.copy(provenance = ensureStampForSave(saved, existing))
+        val profileLabel = identityStore?.loadUserProfile()?.labelOrFallback
+        val stamped = saved.copy(
+            provenance = ensureStampForSave(saved, existing),
+            createdBy = saved.createdBy ?: existing?.createdBy ?: profileLabel,
+            lastEditedBy = profileLabel ?: saved.lastEditedBy,
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
         recipes = activeSource.upsertRecipe(stamped)
         if (activeRecipe?.id == stamped.id) activeRecipe = stamped
         closeEditor()

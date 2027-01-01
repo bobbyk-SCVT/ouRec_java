@@ -276,9 +276,14 @@ fun StorageSyncSettingsCard(
                                                     statusMessage = "No backup files found in this folder yet."
                                                 } else {
                                                     var totalRecipes = 0
+                                                    val localById = localStore.loadRecipes().associateBy { it.id }
                                                     envelopes.forEach { env ->
-                                                        if (env.recipes.isNotEmpty()) {
-                                                            val res = localStore.mergeRecipesWithRemap(env.recipes, ImportDuplicateMode.UPDATE_EXISTING)
+                                                        val newerRecipes = env.recipes.filter { inc ->
+                                                            val existing = localById[inc.id]
+                                                            existing == null || inc.updatedAtEpochMs >= existing.updatedAtEpochMs
+                                                        }
+                                                        if (newerRecipes.isNotEmpty()) {
+                                                            val res = localStore.mergeRecipesWithRemap(newerRecipes, ImportDuplicateMode.UPDATE_EXISTING)
                                                             totalRecipes += res.affectedCount
                                                             if (env.meals.isNotEmpty()) {
                                                                 localStore.mergeMeals(env.meals, res.idRemap, ImportDuplicateMode.UPDATE_EXISTING)

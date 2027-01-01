@@ -1013,6 +1013,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
             recipes = appState.recipes,
             onDismiss = { appState.pendingSharedIntake = null },
             onSnapPayloadChange = { appState.pendingSharedIntake = it },
+            geminiApiKey = appState.geminiApiKey,
             onAddGroceries = { candidates ->
                 val existingNames = appState.ongoingGroceryItems.map { it.name.lowercase() }.toSet()
                 val newItems = candidates

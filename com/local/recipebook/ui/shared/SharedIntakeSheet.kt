@@ -66,7 +66,8 @@ fun SharedIntakeSheet(
     onSavePlanNote: (dayLabel: String, noteText: String) -> Unit,
     onSaveRecipeNote: (recipeId: String, text: String) -> Unit,
     onSaveCustomSubstitution: (ingredient: String, replacement: String) -> Unit,
-    onSnapPayloadChange: ((SharedIntakePayload) -> Unit)? = null
+    onSnapPayloadChange: ((SharedIntakePayload) -> Unit)? = null,
+    geminiApiKey: String = ""
 ) {
     val tokens = LocalThemeTokens.current
     val chrome = LocalOverlayChrome.current
@@ -79,29 +80,42 @@ fun SharedIntakeSheet(
     var isScanningSnap by remember { mutableStateOf(false) }
     var snapStatus by remember { mutableStateOf<String?>(null) }
     var pendingSnapUri by remember { mutableStateOf<Uri?>(null) }
+    var cropSourceUri by remember { mutableStateOf<Uri?>(null) }
+    var lastCroppedUri by remember { mutableStateOf<Uri?>(null) }
+    var looksMessyOcr by remember { mutableStateOf(false) }
+
+    fun runOcrOnUri(uri: Uri) {
+        lastCroppedUri = uri
+        isScanningSnap = true
+        looksMessyOcr = false
+        snapStatus = "Reading photo..."
+        scope.launch {
+            OcrRecipeImporter.extractTextFromUri(context, uri) { status ->
+                snapStatus = status
+            }.onSuccess { extracted ->
+                val messy = OcrRecipeImporter.looksLikeGarbage(extracted)
+                looksMessyOcr = messy
+                val nextPayload = SharedIntakePayload.Text(
+                    text = extracted,
+                    sourceHint = if (messy) "Camera Snap (Check text)" else "Camera Snap"
+                )
+                activePayload = nextPayload
+                onSnapPayloadChange?.invoke(nextPayload)
+                snapStatus = if (messy) "Handwriting looks messy — try AI transcription below." else null
+            }.onFailure { err ->
+                looksMessyOcr = true
+                snapStatus = err.message ?: "Could not read text from photo."
+            }
+            isScanningSnap = false
+        }
+    }
 
     val snapCameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val uri = pendingSnapUri
         pendingSnapUri = null
         if (ok && uri != null) {
-            isScanningSnap = true
-            snapStatus = "Reading photo..."
-            scope.launch {
-                OcrRecipeImporter.extractTextFromUri(context, uri) { status ->
-                    snapStatus = status
-                }.onSuccess { extracted ->
-                    val nextPayload = SharedIntakePayload.Text(
-                        text = extracted,
-                        sourceHint = "Camera Snap"
-                    )
-                    activePayload = nextPayload
-                    onSnapPayloadChange?.invoke(nextPayload)
-                    snapStatus = null
-                }.onFailure { err ->
-                    snapStatus = err.message ?: "Could not read text from photo."
-                }
-                isScanningSnap = false
-            }
+            // Route through KeystoneCropDialog first so user can isolate just the list/note
+            cropSourceUri = uri
         }
     }
 
@@ -286,6 +300,76 @@ fun SharedIntakeSheet(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+
+            // Opt-in AI transcription bump when offline OCR looks messy / handwritten
+            if (looksMessyOcr && lastCroppedUri != null) {
+                Surface(
+                    shape = RoundedCornerShape(rowRadius),
+                    color = tokens.accent.copy(alpha = 0.14f),
+                    border = BorderStroke(0.75.dp, tokens.accent.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (geminiApiKey.isNotBlank()) {
+                                "Looks like messy handwriting."
+                            } else {
+                                "Messy handwriting — add a Gemini key to transcribe with AI."
+                            },
+                            color = tokens.textPrimary,
+                            fontSize = 11.5.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (geminiApiKey.isNotBlank()) {
+                            TextButton(
+                                enabled = !isScanningSnap,
+                                onClick = {
+                                    val targetUri = lastCroppedUri ?: return@TextButton
+                                    isScanningSnap = true
+                                    snapStatus = "Transcribing with AI..."
+                                    scope.launch {
+                                        com.local.recipebook.domain.ingest.GeminiVisionImporter
+                                            .importHandwritingFromUri(context, targetUri, geminiApiKey) { s ->
+                                                snapStatus = s
+                                            }.onSuccess { rec ->
+                                                val lines = buildList {
+                                                    if (rec.title.isNotBlank()) add(rec.title)
+                                                    rec.ingredients.forEach { ing ->
+                                                        add(listOf(if (ing.qty > 0) ing.qty.toString() else "", ing.unit, ing.name).filter { it.isNotBlank() }.joinToString(" "))
+                                                    }
+                                                    rec.steps.forEach { st ->
+                                                        if (st.instruction.isNotBlank()) add(st.instruction)
+                                                    }
+                                                }.joinToString("\n")
+                                                val nextPayload = SharedIntakePayload.Text(
+                                                    text = lines.ifBlank { rec.title },
+                                                    sourceHint = "AI Transcribed Snap"
+                                                )
+                                                activePayload = nextPayload
+                                                onSnapPayloadChange?.invoke(nextPayload)
+                                                looksMessyOcr = false
+                                                snapStatus = null
+                                            }.onFailure { err ->
+                                                snapStatus = err.message ?: "AI transcription failed."
+                                            }
+                                        isScanningSnap = false
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                modifier = Modifier.height(30.dp)
+                            ) {
+                                Text("Use AI", color = tokens.accent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -609,5 +693,19 @@ fun SharedIntakeSheet(
                 }
             }
         }
+    }
+
+    cropSourceUri?.let { rawUri ->
+        KeystoneCropDialog(
+            sourceUri = rawUri,
+            title = "Crop Smart Import Photo",
+            onCropped = { croppedUri ->
+                cropSourceUri = null
+                runOcrOnUri(croppedUri)
+            },
+            onCancel = {
+                cropSourceUri = null
+            }
+        )
     }
 }
