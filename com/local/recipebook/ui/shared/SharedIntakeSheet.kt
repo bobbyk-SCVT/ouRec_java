@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — SharedIntakeSheet
+ * Role: Fast 4-bucket Smart Import triage overlay (Grocery, Recipes, Planning, Brain Data) for text, URLs, OS shares, and single-photo camera snaps.
+ * Owns: Active bucket selection, grocery checklist confirmation, planning/note pre-fill, and single-photo camera OCR trigger.
+ * Does NOT own: Heavy multi-page cookbook batching (ImportCookbookDialog -> BookScanQueueRunner -> ScanReviewInboxDialog).
+ * Depends on: core.intake.SharedIntakeClassifier, domain.ingest.OcrRecipeImporter, ui.shared.BrandedOverlayFrame, ui.shared.LocalOverlayChrome
+ * Invariant: Offline ML Kit OCR runs first for snapped photos; multi-image recipe shares route to the unified Scan Queue.
+ */
+/*
  * FILE MAP
  * - SharedIntakeSheet: 4-bucket wispy intake triage dialog (Grocery, Recipes, Planning, Brain Data)
  *   powered by SharedIntakeClassifier with zero-AI local pre-fill and one-tap confirm.
@@ -18,7 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import com.local.recipebook.domain.ingest.OcrRecipeImporter
+import java.io.File
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,7 +66,8 @@ fun SharedIntakeSheet(
     onAttachCoverPhoto: (recipeId: String, imageUri: android.net.Uri) -> Unit,
     onSavePlanNote: (dayLabel: String, noteText: String) -> Unit,
     onSaveRecipeNote: (recipeId: String, text: String) -> Unit,
-    onSaveCustomSubstitution: (ingredient: String, replacement: String) -> Unit
+    onSaveCustomSubstitution: (ingredient: String, replacement: String) -> Unit,
+    onSnapPayloadChange: ((SharedIntakePayload) -> Unit)? = null
 ) {
     val tokens = LocalThemeTokens.current
     val chrome = LocalOverlayChrome.current
@@ -56,16 +75,71 @@ fun SharedIntakeSheet(
     val rowRadius = (chrome.cornerRadiusDp * 0.55f).coerceIn(4f, 16f).dp
     val chipRadius = (chrome.cornerRadiusDp * 0.45f).coerceIn(4f, 14f).dp
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var activePayload by remember(payload) { mutableStateOf(payload) }
+    var isScanningSnap by remember { mutableStateOf(false) }
+    var snapStatus by remember { mutableStateOf<String?>(null) }
+    var pendingSnapUri by remember { mutableStateOf<Uri?>(null) }
 
-    val classification = remember(payload) { SharedIntakeClassifier.classify(payload) }
-    var activeBucket by remember(payload) { mutableStateOf(classification.bucket) }
+    val snapCameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = pendingSnapUri
+        pendingSnapUri = null
+        if (ok && uri != null) {
+            isScanningSnap = true
+            snapStatus = "Reading photo..."
+            scope.launch {
+                OcrRecipeImporter.extractTextFromUri(context, uri) { status ->
+                    snapStatus = status
+                }.onSuccess { extracted ->
+                    val nextPayload = SharedIntakePayload.Text(
+                        text = extracted,
+                        sourceHint = "Camera Snap"
+                    )
+                    activePayload = nextPayload
+                    onSnapPayloadChange?.invoke(nextPayload)
+                    snapStatus = null
+                }.onFailure { err ->
+                    snapStatus = err.message ?: "Could not read text from photo."
+                }
+                isScanningSnap = false
+            }
+        }
+    }
+
+    val snapPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            val outDir = File(context.cacheDir, "smart_intake").apply { mkdirs() }
+            val outFile = File(outDir, "snap_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            pendingSnapUri = uri
+            snapCameraLauncher.launch(uri)
+        } else {
+            snapStatus = "Camera permission is required to snap a photo."
+        }
+    }
+
+    fun launchCameraSnap() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            val outDir = File(context.cacheDir, "smart_intake").apply { mkdirs() }
+            val outFile = File(outDir, "snap_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            pendingSnapUri = uri
+            snapCameraLauncher.launch(uri)
+        } else {
+            snapPermissionLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    val classification = remember(activePayload) { SharedIntakeClassifier.classify(activePayload) }
+    var activeBucket by remember(activePayload) { mutableStateOf(classification.bucket) }
 
     // Grocery state
-    var groceryItems by remember(payload) {
+    var groceryItems by remember(activePayload) {
         val seed = if (classification.groceryCandidates.isNotEmpty()) {
             classification.groceryCandidates
-        } else if (payload is SharedIntakePayload.Text) {
-            SharedIntakeClassifier.extractGroceryCandidates(payload.text)
+        } else if (activePayload is SharedIntakePayload.Text) {
+            SharedIntakeClassifier.extractGroceryCandidates((activePayload as SharedIntakePayload.Text).text)
         } else {
             emptyList()
         }
@@ -82,16 +156,16 @@ fun SharedIntakeSheet(
         val match = days.firstOrNull { hint.contains(it.lowercase()) } ?: "Friday"
         mutableStateOf(match)
     }
-    var planNote by remember(payload) {
-        val seed = if (payload is SharedIntakePayload.Text) payload.text.trim() else payload.label
+    var planNote by remember(activePayload) {
+        val seed = if (activePayload is SharedIntakePayload.Text) (activePayload as SharedIntakePayload.Text).text.trim() else activePayload.label
         mutableStateOf(seed)
     }
 
     // Brain Data state
     var subIngredient by remember(payload) { mutableStateOf(classification.suggestedSub?.first.orEmpty()) }
     var subReplacement by remember(payload) { mutableStateOf(classification.suggestedSub?.second.orEmpty()) }
-    var noteText by remember(payload) {
-        val seed = if (payload is SharedIntakePayload.Text) payload.text.trim() else ""
+    var noteText by remember(activePayload) {
+        val seed = if (activePayload is SharedIntakePayload.Text) (activePayload as SharedIntakePayload.Text).text.trim() else ""
         mutableStateOf(seed)
     }
     var selectedNoteRecipeId by remember(payload) { mutableStateOf(recipes.firstOrNull()?.id) }
@@ -144,6 +218,21 @@ fun SharedIntakeSheet(
                         )
                     }
                 }
+                IconButton(
+                    onClick = { launchCameraSnap() },
+                    enabled = !isScanningSnap,
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    if (isScanningSnap) {
+                        CircularProgressIndicator(
+                            color = tokens.accent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    } else {
+                        Icon(Icons.Rounded.CameraAlt, "Snap photo to Smart Import", tint = tokens.accent)
+                    }
+                }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Rounded.Close, "Close Smart Import", tint = tokens.textSecondary)
                 }
@@ -191,10 +280,10 @@ fun SharedIntakeSheet(
                         }
                     }
                     Text(
-                        text = when (payload) {
-                            is SharedIntakePayload.Text -> payload.text.trim()
-                            is SharedIntakePayload.Images -> payload.sourceHint
-                            is SharedIntakePayload.Bundle -> payload.label
+                        text = snapStatus ?: when (activePayload) {
+                            is SharedIntakePayload.Text -> (activePayload as SharedIntakePayload.Text).text.trim()
+                            is SharedIntakePayload.Images -> (activePayload as SharedIntakePayload.Images).sourceHint
+                            is SharedIntakePayload.Bundle -> (activePayload as SharedIntakePayload.Bundle).label
                         },
                         color = tokens.textPrimary.copy(alpha = 0.88f),
                         fontSize = 12.5.sp,

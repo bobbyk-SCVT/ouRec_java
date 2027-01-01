@@ -1012,6 +1012,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
             brand = appState.brand,
             recipes = appState.recipes,
             onDismiss = { appState.pendingSharedIntake = null },
+            onSnapPayloadChange = { appState.pendingSharedIntake = it },
             onAddGroceries = { candidates ->
                 val existingNames = appState.ongoingGroceryItems.map { it.name.lowercase() }.toSet()
                 val newItems = candidates
@@ -1032,9 +1033,30 @@ fun AppNavigation(appState: RecipeBookAppState) {
                 scope.launch { appState.handleIncomingSharedText(context, rawText) }
             },
             onImportRecipeImages = { uris ->
-                scope.launch {
-                    val first = uris.firstOrNull() ?: return@launch
-                    appState.handleIncomingSharedImage(context, first)
+                if (uris.size == 1) {
+                    scope.launch { appState.handleIncomingSharedImage(context, uris.first()) }
+                } else if (uris.size > 1) {
+                    val scanQueueStore = com.local.recipebook.data.storage.ScanQueueStore(context)
+                    val items = uris.mapNotNull { u ->
+                        com.local.recipebook.ui.library.saveQueuedPageToInternalStorage(context, u)?.let { path ->
+                            com.local.recipebook.data.storage.ScanQueueItem(
+                                bookTitle = "Shared Pages",
+                                imagePath = path,
+                                useAi = appState.geminiApiKey.isNotBlank()
+                            )
+                        }
+                    }
+                    if (items.isNotEmpty()) {
+                        scanQueueStore.enqueue(items)
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            com.local.recipebook.domain.ingest.BookScanQueueRunner.processNextWave(
+                                context,
+                                scanQueueStore,
+                                appState.geminiApiKey,
+                                appState.allLibraryTags
+                            ) { }
+                        }
+                    }
                 }
             },
             onAttachCoverPhoto = { recipeId, imageUri ->

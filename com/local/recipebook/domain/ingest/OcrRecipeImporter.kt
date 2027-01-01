@@ -26,6 +26,26 @@ object OcrRecipeImporter {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
 
+    /**
+     * Extracts clean, layout-ordered OCR text from a single image without forcing Recipe parsing.
+     * Used by SharedIntakeSheet (Smart Import) so snapped photos can auto-sort into
+     * Grocery, Recipes, Planning, or Brain Data.
+     */
+    suspend fun extractTextFromUri(
+        context: Context,
+        imageUri: Uri,
+        onRetryStatus: ((String) -> Unit)? = null
+    ): Result<String> = runCatching {
+        val inputImage = InputImage.fromFilePath(context, imageUri)
+        val visionText = processImageWithRetry(
+            image = inputImage,
+            onRetryStatus = onRetryStatus
+        )
+        val cleaned = assembleReadableText(visionText, inputImage.width)
+        require(cleaned.isNotBlank()) { "No readable text found in that photo." }
+        cleaned
+    }
+
     suspend fun importFromUri(
         context: Context,
         imageUri: Uri,
