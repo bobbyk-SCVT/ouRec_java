@@ -33,9 +33,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
+import com.local.recipebook.ui.library.createTempCaptureUri
 import com.local.recipebook.domain.ingest.OcrRecipeImporter
-import java.io.File
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,9 +107,7 @@ fun SharedIntakeSheet(
 
     val snapPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
-            val outDir = File(context.cacheDir, "smart_intake").apply { mkdirs() }
-            val outFile = File(outDir, "snap_${System.currentTimeMillis()}.jpg")
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val uri = createTempCaptureUri(context)
             pendingSnapUri = uri
             snapCameraLauncher.launch(uri)
         } else {
@@ -121,9 +118,7 @@ fun SharedIntakeSheet(
     fun launchCameraSnap() {
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         if (granted) {
-            val outDir = File(context.cacheDir, "smart_intake").apply { mkdirs() }
-            val outFile = File(outDir, "snap_${System.currentTimeMillis()}.jpg")
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val uri = createTempCaptureUri(context)
             pendingSnapUri = uri
             snapCameraLauncher.launch(uri)
         } else {

@@ -56,6 +56,11 @@ Every cornerstone `.kt` file begins with this structured block:
   3. **Privacy-First Egress Default:** Every export/share surface defaults to `includeNotes = false, redactPrivateNotes = true` (Shareable/Clean) unless explicitly overridden.
   4. **QR Safety Invariant:** `RecipeQrCodec` never emits `Word:` URI-like prefixes on line 1 and never embeds `recipe.notes`.
   5. **Filename Convention:** Exported files follow `<brand-slug>-<export-slug>-<YYYY-MM-DD>.<ext>` via `RecipeExporter.buildStandardFileName`.
+- **3D (Data Compatibility & Zero-Loss Upgrades):**
+  1. **Additive Schema Changes Only:** New fields on `Recipe`, `Meal`, `ScanQueueItem`, `SmartShelf`, or `OngoingGroceryItem` must always include safe Kotlin default values and tolerate missing/unknown JSON keys (`ignoreUnknownKeys = true`, `coerceInputValues = true`). Never rename or remove an existing serialized field without a fallback reader.
+  2. **Forward-Safe Migrations:** Never wipe, reset, or drop `LocalRecipeStore` or `ScanQueueStore` on version bumps. Map/migrate legacy keys in place while preserving fallback reads.
+  3. **Preserve Internal Links:** Keep `Recipe.id`, `MealSlot.recipeId`, collection names, tag formats, smart shelf rules, covers, and grocery check-states intact across updates.
+  4. **Defensive Deserialization:** Isolate/quarantine any single malformed legacy entry (via `LegacyQuarantine`) rather than letting one bad record crash library loading.
 
 ---
 
@@ -71,4 +76,5 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 9 — Persistent Running List Export:** Updated `MealPlanGroceriesTab.kt` so `Copy` / `QR Code` / `Share` stays visible and exports the persistent Running List even when no meal ingredients are scheduled for the selected day(s).
 - [x] **Step 10 — Unified Recipe Intake Pipeline:** Consolidated `Scan with Camera`, `Gallery Photos`, and `Import Whole Book (Queue)` into the single **Scan Page(s)** queue (`ImportCookbookDialog` → `BookScanQueueRunner` → `ScanReviewInboxDialog`), permanently fixing the single-photo staging stall. Merged `Smart Import` + `Paste Text` into one **Paste or Smart Import** button routed to `SharedIntakeSheet`.
 - [x] **Step 11 — Smart Import Single-Photo Camera Snap & Multi-Image Share Fix:** Added `OcrRecipeImporter.extractTextFromUri`, added a compact Camera Snap button inside `SharedIntakeSheet` for instant offline OCR -> 4-bucket triage (Grocery, Recipes, Planning, Brain Data), and updated `AppNavigation.kt` so multi-image shares enqueue all pages into `BookScanQueueRunner` instead of dropping images after the first.
-- [ ] **Step 12 — Next Initiative (Open):** Ready for your next feature or refinement!
+- [ ] **Step 12 — Audit & Design: Remote Storage Root (Sync / Cloud / Pro Backends):** Audit the existing `LibrarySourceContracts` & `LocalRecipeStoreSourceAdapter` seam, research the cleanest architecture to let normal users pick a friendly remote root (e.g., Android SAF folder for Google Drive/Dropbox/Nextcloud/Syncthing) while keeping an open-ended, tucked-away Pro tier (WebDAV / SFTP / FTP / self-hosted server). Produce a formal plan before patching code.
+- [ ] **Step 13 — Next Initiative (Open):** Ready for your next feature or refinement!
