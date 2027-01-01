@@ -460,6 +460,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                     isFavorite = layers.ratingsEnabled && recipe.isFavorite,
                                     rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                     hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
+                                    isHomeOnly = !recipe.shareWithGuests,
                                     focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                     textBoost = textBoost,
                                     modifier = Modifier
@@ -845,6 +846,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                             isFavorite = layers.ratingsEnabled && recipe.isFavorite,
                                             rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                             hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
+                                    isHomeOnly = !recipe.shareWithGuests,
                                             focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                             textBoost = rowTextBoost,
                                             modifier = Modifier
@@ -1037,6 +1039,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                                             isFavorite = layers.ratingsEnabled && recipe.isFavorite,
                                                             rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                                             hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
+                                    isHomeOnly = !recipe.shareWithGuests,
                                                             focusAlpha = cardFocusScore(expandedRowState, itemKey, isPreviewSelected),
                                                             textBoost = expandedTextBoost,
                                                             modifier = Modifier
