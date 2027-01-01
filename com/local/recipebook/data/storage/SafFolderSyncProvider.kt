@@ -170,6 +170,36 @@ class SafFolderSyncProvider(
         private const val PREF_SYNC_TREE_URI = "remote_sync_tree_uri"
         private const val PREF_SYNC_POLICY = "remote_sync_policy"
         private const val PREF_LAST_SYNC_EPOCH = "remote_sync_last_epoch"
+        private const val PREF_DELETED_TOMBSTONES = "remote_sync_deleted_tombstones"
+
+        fun loadDeletedTombstones(context: Context): Map<String, Long> {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val raw = prefs.getStringSet(PREF_DELETED_TOMBSTONES, null) ?: return emptyMap()
+            return raw.mapNotNull { entry ->
+                val idx = entry.lastIndexOf(':')
+                if (idx <= 0) return@mapNotNull null
+                val id = entry.substring(0, idx)
+                val ts = entry.substring(idx + 1).toLongOrNull() ?: return@mapNotNull null
+                id to ts
+            }.toMap()
+        }
+
+        fun recordDeletedTombstone(context: Context, id: String, epochMs: Long = System.currentTimeMillis()) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val updated = loadDeletedTombstones(context).toMutableMap()
+            updated[id] = maxOf(updated[id] ?: 0L, epochMs)
+            val encoded = updated.entries.map { "${it.key}:${it.value}" }.toSet()
+            prefs.edit().putStringSet(PREF_DELETED_TOMBSTONES, encoded).apply()
+        }
+
+        fun clearDeletedTombstone(context: Context, id: String) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            val updated = loadDeletedTombstones(context).toMutableMap()
+            if (updated.remove(id) != null) {
+                val encoded = updated.entries.map { "${it.key}:${it.value}" }.toSet()
+                prefs.edit().putStringSet(PREF_DELETED_TOMBSTONES, encoded).apply()
+            }
+        }
 
         fun resolveFolderLabel(context: Context, uri: Uri): String {
             return runCatching {
@@ -224,6 +254,7 @@ class SafFolderSyncProvider(
                 exportedAtEpochMs = System.currentTimeMillis(),
                 recipes = store.loadRecipes(),
                 meals = store.loadMeals(),
+                deletedIds = loadDeletedTombstones(context),
                 workspace = WorkspaceStateSnapshot(
                     smartShelves = store.loadSmartShelves(),
                     weeklyMealPlan = store.loadWeeklyMealPlan(),

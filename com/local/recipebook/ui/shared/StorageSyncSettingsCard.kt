@@ -189,6 +189,13 @@ fun StorageSyncSettingsCard(
                     color = tokens.textSecondary,
                     fontSize = 11.5.sp
                 )
+                if (savedTreeUri != null) {
+                    Text(
+                        text = "Shared Home note: Deleting recipes here propagates to everyone linked to this folder on merge. Previous copies stay recoverable in history/.",
+                        color = tokens.textSecondary,
+                        fontSize = 11.sp
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -276,9 +283,22 @@ fun StorageSyncSettingsCard(
                                                     statusMessage = "No backup files found in this folder yet."
                                                 } else {
                                                     var totalRecipes = 0
+                                                    var totalDeleted = 0
                                                     val localById = localStore.loadRecipes().associateBy { it.id }
+                                                    val mergedTombstones = SafFolderSyncProvider.loadDeletedTombstones(context).toMutableMap()
+                                                    envelopes.forEach { env ->
+                                                        env.deletedIds.forEach { (id, ts) ->
+                                                            val prev = mergedTombstones[id] ?: 0L
+                                                            if (ts > prev) {
+                                                                mergedTombstones[id] = ts
+                                                                SafFolderSyncProvider.recordDeletedTombstone(context, id, ts)
+                                                            }
+                                                        }
+                                                    }
                                                     envelopes.forEach { env ->
                                                         val newerRecipes = env.recipes.filter { inc ->
+                                                            val tombstoneTs = mergedTombstones[inc.id] ?: 0L
+                                                            if (tombstoneTs > inc.updatedAtEpochMs) return@filter false
                                                             val existing = localById[inc.id]
                                                             existing == null || inc.updatedAtEpochMs >= existing.updatedAtEpochMs
                                                         }
@@ -290,7 +310,20 @@ fun StorageSyncSettingsCard(
                                                             }
                                                         }
                                                     }
-                                                    statusMessage = "Merged $totalRecipes recipe update(s) from ${envelopes.size} device file(s)."
+                                                    // Apply tombstones to local recipes newer deletes should remove
+                                                    val currentRecipes = localStore.loadRecipes()
+                                                    currentRecipes.forEach { rec ->
+                                                        val tombstoneTs = mergedTombstones[rec.id] ?: 0L
+                                                        if (tombstoneTs > 0L && tombstoneTs >= rec.updatedAtEpochMs) {
+                                                            localStore.deleteRecipe(rec.id)
+                                                            totalDeleted++
+                                                        }
+                                                    }
+                                                    statusMessage = if (totalDeleted > 0) {
+                                                        "Merged $totalRecipes update(s) & removed $totalDeleted deleted item(s)."
+                                                    } else {
+                                                        "Merged $totalRecipes recipe update(s) from ${envelopes.size} device file(s)."
+                                                    }
                                                 }
                                             }
                                             .onFailure { err ->

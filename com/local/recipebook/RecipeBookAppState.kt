@@ -417,6 +417,7 @@ class RecipeBookAppState(
 
     fun deleteMeal(mealId: String) {
         meals = activeSource.deleteMeal(mealId)
+        if (!isSandboxTourActive) onRecordDeletedTombstone?.invoke(mealId)
         finishCookingSession(mealId)
         if (activeMeal?.id == mealId) {
             activeMeal = null
@@ -552,8 +553,11 @@ class RecipeBookAppState(
         closeEditor()
     }
 
+    var onRecordDeletedTombstone: ((String) -> Unit)? = null
+
     fun deleteRecipe(deleteId: String) {
         recipes = activeSource.deleteRecipe(deleteId)
+        if (!isSandboxTourActive) onRecordDeletedTombstone?.invoke(deleteId)
         finishCookingSession(deleteId)
         if (activeRecipe?.id == deleteId) activeRecipe = null
         if (pendingEditorReturn is EditorReturnState.ShelfRecipePreview &&
@@ -904,6 +908,10 @@ fun rememberRecipeBookAppState(context: Context): RecipeBookAppState {
             deviceHub = deviceHub,
             initialSource = source,
             identityStore = identityStore
-        )
+        ).apply {
+            onRecordDeletedTombstone = { id ->
+                com.local.recipebook.data.storage.SafFolderSyncProvider.recordDeletedTombstone(appContext, id)
+            }
+        }
     }
 }
