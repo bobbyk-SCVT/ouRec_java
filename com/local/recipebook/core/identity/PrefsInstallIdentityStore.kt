@@ -36,8 +36,29 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
         cleaned
     }
 
+    override fun loadUserProfile(): LocalUserProfile {
+        val id = getOrCreateInstallId()
+        return LocalUserProfile(
+            installId = id,
+            displayName = prefs.getString(KEY_DISPLAY_NAME, "").orEmpty(),
+            handle = prefs.getString(KEY_HANDLE, "").orEmpty(),
+            avatarColorHex = prefs.getString(KEY_AVATAR_COLOR, null)?.takeIf { it.isNotBlank() }
+        )
+    }
+
+    override fun saveUserProfile(profile: LocalUserProfile) {
+        prefs.edit()
+            .putString(KEY_DISPLAY_NAME, profile.displayName.trim())
+            .putString(KEY_HANDLE, profile.handle.trim())
+            .putString(KEY_AVATAR_COLOR, profile.avatarColorHex?.trim()?.takeIf { it.isNotBlank() })
+            .apply()
+    }
+
     companion object {
         private const val KEY_INSTALL_ID = "install_id"
         private const val KEY_PREVIOUS_INSTALL_ID = "previous_install_id"
+        private const val KEY_DISPLAY_NAME = "profile_display_name"
+        private const val KEY_HANDLE = "profile_handle"
+        private const val KEY_AVATAR_COLOR = "profile_avatar_color"
     }
 }

@@ -26,7 +26,9 @@ data class MealSlot(
     val role: MealCourseRole = MealCourseRole.MAIN,
     val servingsOverride: Int? = null,
     val inlineTitle: String = "",
-    val inlineNote: String = ""
+    val inlineNote: String = "",
+    val assignedTo: String? = null,
+    val stationRole: String? = null
 ) {
     val isInlineCourse: Boolean
         get() = recipeId.isBlank() && inlineTitle.isNotBlank()
@@ -64,7 +66,10 @@ data class Meal(
     val isFavorite: Boolean = false,
     val rating: Int = 0,
     val isSavedToLibrary: Boolean = true,
-    val provenance: ProvenanceStamp? = null
+    val provenance: ProvenanceStamp? = null,
+    val createdBy: String? = null,
+    val lastEditedBy: String? = null,
+    val updatedAtEpochMs: Long = 0L
 ) {
     val collections: List<String>
         get() = effectiveCategories

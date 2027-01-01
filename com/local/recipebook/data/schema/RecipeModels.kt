@@ -56,7 +56,10 @@ data class Recipe(
     val rating: Int = 0,
     val relatedRecipeIds: List<String> = emptyList(),
     val bookTitles: List<String> = emptyList(),
-    val provenance: ProvenanceStamp? = null
+    val provenance: ProvenanceStamp? = null,
+    val createdBy: String? = null,
+    val lastEditedBy: String? = null,
+    val updatedAtEpochMs: Long = 0L
 ) {
     val collections: List<String>
         get() = effectiveCategories

@@ -117,8 +117,21 @@ object RecipeStampCodec {
         raw.lowercase().replace(Regex("[^a-z0-9_-]+"), "_").trim('_').ifBlank { "anon" }
 }
 
+@Serializable
+data class LocalUserProfile(
+    val installId: String,
+    val displayName: String = "",
+    val handle: String = "",
+    val avatarColorHex: String? = null
+) {
+    val labelOrFallback: String
+        get() = displayName.trim().ifBlank { handle.trim().removePrefix("@") }.ifBlank { "Kitchen" }
+}
+
 interface InstallIdentityStore {
     fun getOrCreateInstallId(): String
     fun currentInstallId(): String?
     fun restoreInstallId(previousId: String): Result<String>
+    fun loadUserProfile(): LocalUserProfile = LocalUserProfile(installId = getOrCreateInstallId())
+    fun saveUserProfile(profile: LocalUserProfile) {}
 }

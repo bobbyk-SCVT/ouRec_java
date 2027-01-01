@@ -61,6 +61,11 @@ Every cornerstone `.kt` file begins with this structured block:
   2. **Forward-Safe Migrations:** Never wipe, reset, or drop `LocalRecipeStore` or `ScanQueueStore` on version bumps. Map/migrate legacy keys in place while preserving fallback reads.
   3. **Preserve Internal Links:** Keep `Recipe.id`, `MealSlot.recipeId`, collection names, tag formats, smart shelf rules, covers, and grocery check-states intact across updates.
   4. **Defensive Deserialization:** Isolate/quarantine any single malformed legacy entry (via `LegacyQuarantine`) rather than letting one bad record crash library loading.
+- **3E (Guided Tours & Tutorial Parity):**
+  1. **Update Affected Tours With UI Changes:** Any step that modifies a screen, rail icon, button label, or flow referenced by a `TourManifest` must update the corresponding `TourStep` copy/target ID and bump `manifest.version`.
+  2. **New Feature = New Tour Evaluation:** When a major new user-facing workflow ships, add a `TourManifest` in `core/tour/tours/` and register it in `TourRegistry.allManifests`.
+  3. **Verify `TourTargetId` Integrity:** Never rename or remove a `Modifier.tourTarget(...)` anchor without updating every tour referencing it.
+  4. **Sandbox Safety:** All tours run against `TempSandboxLibrarySource` (`SANDBOX_NO_EGRESS`) so walkthroughs never mutate real user data.
 
 ---
 
@@ -76,5 +81,6 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 9 — Persistent Running List Export:** Updated `MealPlanGroceriesTab.kt` so `Copy` / `QR Code` / `Share` stays visible and exports the persistent Running List even when no meal ingredients are scheduled for the selected day(s).
 - [x] **Step 10 — Unified Recipe Intake Pipeline:** Consolidated `Scan with Camera`, `Gallery Photos`, and `Import Whole Book (Queue)` into the single **Scan Page(s)** queue (`ImportCookbookDialog` → `BookScanQueueRunner` → `ScanReviewInboxDialog`), permanently fixing the single-photo staging stall. Merged `Smart Import` + `Paste Text` into one **Paste or Smart Import** button routed to `SharedIntakeSheet`.
 - [x] **Step 11 — Smart Import Single-Photo Camera Snap & Multi-Image Share Fix:** Added `OcrRecipeImporter.extractTextFromUri`, added a compact Camera Snap button inside `SharedIntakeSheet` for instant offline OCR -> 4-bucket triage (Grocery, Recipes, Planning, Brain Data), and updated `AppNavigation.kt` so multi-image shares enqueue all pages into `BookScanQueueRunner` instead of dropping images after the first.
-- [ ] **Step 12 — Audit & Design: Remote Storage Root (Sync / Cloud / Pro Backends):** Audit the existing `LibrarySourceContracts` & `LocalRecipeStoreSourceAdapter` seam, research the cleanest architecture to let normal users pick a friendly remote root (e.g., Android SAF folder for Google Drive/Dropbox/Nextcloud/Syncthing) while keeping an open-ended, tucked-away Pro tier (WebDAV / SFTP / FTP / self-hosted server). Produce a formal plan before patching code.
+- [x] **Step 12A — Remote Storage Contracts, Attribution & Tour Parity Directive:** Locked **Section 3E (Guided Tours & Tutorial Parity)** into `ARCHITECTURE_LEDGER.md`, added `LocalUserProfile` to `IdentityModels.kt` / `PrefsInstallIdentityStore.kt`, added Rule 3D-safe attribution/merge fields (`createdBy`, `lastEditedBy`, `updatedAtEpochMs`) to `Recipe`/`Meal` and multi-cook slot fields (`assignedTo`, `stationRole`) to `MealSlot`, and created `RemoteStorageContracts.kt` (`RemoteStorageProvider`, `RemoteSnapshotEnvelope`, `WorkspaceStateSnapshot`).
+- [ ] **Step 12B — SAF Folder Sync & Tucked-Away Pro UI:** Implement `ACTION_OPEN_DOCUMENT_TREE` backup/sync folder picker in Settings, atomic push/pull with rotating `history/` snapshots, per-device `sync/device-<installId>.json` household merge, and an expandable Advanced/Pro slot for WebDAV/SFTP/FTP.
 - [ ] **Step 13 — Next Initiative (Open):** Ready for your next feature or refinement!
