@@ -765,6 +765,24 @@ class RecipeBookAppState(
         }
     }
 
+    fun bulkSetShareWithGuests(recipeIds: Set<String>, mealIds: Set<String>, shareWithGuests: Boolean) {
+        val now = System.currentTimeMillis()
+        if (recipeIds.isNotEmpty()) {
+            val updated = recipes.map {
+                if (it.id in recipeIds) it.copy(shareWithGuests = shareWithGuests, updatedAtEpochMs = now) else it
+            }
+            recipes = updated
+            activeSource.saveRecipes(updated)
+        }
+        if (mealIds.isNotEmpty()) {
+            val updated = meals.map {
+                if (it.id in mealIds) it.copy(shareWithGuests = shareWithGuests, updatedAtEpochMs = now) else it
+            }
+            meals = updated
+            activeSource.saveMeals(updated)
+        }
+    }
+
     fun bulkRate(recipeIds: Set<String>, mealIds: Set<String>, stars: Int) {
         val safe = stars.coerceIn(1, 5)
         if (recipeIds.isNotEmpty()) {

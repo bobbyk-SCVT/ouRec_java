@@ -35,7 +35,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -335,7 +339,18 @@ fun AppNavigation(appState: RecipeBookAppState) {
     }
 
     CompositionLocalProvider(LocalTourAnchors provides tourAnchors) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        val rootFocusManager = LocalFocusManager.current
+    val rootKeyboard = LocalSoftwareKeyboardController.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = {
+                    rootFocusManager.clearFocus()
+                    rootKeyboard?.hide()
+                })
+            }
+    ) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when {
@@ -477,6 +492,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 onBulkAddTag = appState::bulkAddTag,
                                 onBulkRemoveTag = appState::bulkRemoveTag,
                                 onBulkSetFavorite = appState::bulkSetFavorite,
+                                onBulkSetShareWithGuests = appState::bulkSetShareWithGuests,
                                 onBulkRate = appState::bulkRate,
                                 onBulkDelete = appState::bulkDelete,
                                 onImportRawText = appState::openRawTextImport,
