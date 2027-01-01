@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — LibraryImportSheets
+ * Role: Unified entry sheet (ImportActionSheet) and supporting import/clone/rename dialogs.
+ * Owns: Context-descriptor tiles routing photos/docs to the unified Scan Queue and text to SharedIntakeSheet.
+ * Does NOT own: Queue execution (BookScanQueueRunner), triage classification (SharedIntakeClassifier), or modal hosting (BooksModalHost).
+ * Depends on: ui.shared.BrandedOverlayFrame, ui.shared.WispyPrimaryButton, ui.shared.WispyGhostButton, ui.tour.tourTarget
+ * Invariant: One photo/doc intake path (Scan Queue) and one text intake path (SharedIntakeSheet); explicit bundle files bypass triage.
+ */
 package com.local.recipebook.ui.library
 
 import androidx.compose.foundation.BorderStroke
@@ -99,20 +107,14 @@ fun ImportActionSheet(
             }
 
             WispyPrimaryButton(
-                text = "Scan with Camera",
-                onClick = onCameraScan,
+                text = "Scan Page(s)",
+                onClick = onImportWholeBook,
                 modifier = Modifier.fillMaxWidth().height(50.dp)
             )
 
             WispyGhostButton(
-                text = "Smart Import (Paste / Autosort)",
+                text = "Paste or Smart Import",
                 onClick = onSmartImport,
-                modifier = Modifier.fillMaxWidth().height(46.dp)
-            )
-
-            WispyGhostButton(
-                text = "Import Whole Book (Queue)",
-                onClick = onImportWholeBook,
                 modifier = Modifier.fillMaxWidth().height(46.dp)
             )
 
@@ -122,7 +124,7 @@ fun ImportActionSheet(
             ) {
                 ImportGridTile(
                     icon = Icons.Rounded.PhotoLibrary,
-                    label = "Gallery Photos",
+                    label = "From Photos",
                     modifier = Modifier.weight(1f),
                     onClick = onGalleryPhotos
                 )
@@ -140,33 +142,27 @@ fun ImportActionSheet(
             ) {
                 ImportGridTile(
                     icon = Icons.Rounded.Link,
-                    label = "Web URL",
+                    label = "From Web Link",
                     modifier = Modifier.weight(1f),
                     onClick = onOpenUrlImport
                 )
-                ImportGridTile(
-                    icon = Icons.Rounded.ContentPaste,
-                    label = "Paste Text",
-                    modifier = Modifier.weight(1f),
-                    onClick = onOpenPasteImport
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
                 ImportGridTile(
                     icon = Icons.AutoMirrored.Rounded.NoteAdd,
                     label = "Blank Recipe",
                     modifier = Modifier.weight(1f),
                     onClick = onCreateBlank
                 )
-                if (hasRecipes) {
+            }
+
+            if (hasRecipes) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     ImportGridTile(
                         icon = Icons.Rounded.ContentCopy,
                         label = "Copy Existing",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = onCopyExisting
                     )
                 }

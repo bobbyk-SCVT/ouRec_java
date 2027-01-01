@@ -811,11 +811,12 @@ fun BooksScreen(
             }.onFailure { err -> scanErrorMessage = err.message ?: "Export failed." }
         }
     }
-    val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(10)) { uris ->
-        when (uris.size) {
-            1 -> pendingKeystoneRequest = uris.first() to KeystoneTarget.SINGLE_PAGE
-            in 2..Int.MAX_VALUE -> { multiPageUriStrings = ArrayList(multiPageUriStrings + uris.map { it.toString() }); activeModal = ActiveModal.MULTI_PAGE_STAGING }
-            else -> if (multiPageUriStrings.isNotEmpty()) activeModal = ActiveModal.MULTI_PAGE_STAGING
+    val photoPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(30)) { uris ->
+        if (uris.size == 1) {
+            pendingKeystoneRequest = uris.first() to KeystoneTarget.BULK_PAGE
+        } else if (uris.isNotEmpty()) {
+            pendingBulkQueueUris = pendingBulkQueueUris + uris
+            showQueueBookTitleDialog = true
         }
     }
     val bundleFilePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -1178,7 +1179,7 @@ fun BooksScreen(
                 when (target) {
                     KeystoneTarget.BULK_COVER -> { saveCollectionCoverToInternalStorage(context, cropped)?.let { pendingBulkCoverPath = it }; showQueueBookTitleDialog = true }
                     KeystoneTarget.BULK_PAGE -> { pendingBulkQueueUris = pendingBulkQueueUris + cropped; showQueueBookTitleDialog = true }
-                    KeystoneTarget.SINGLE_PAGE -> { multiPageUriStrings = ArrayList(multiPageUriStrings + cropped.toString()); activeModal = ActiveModal.MULTI_PAGE_STAGING }
+                    KeystoneTarget.SINGLE_PAGE -> { pendingBulkQueueUris = pendingBulkQueueUris + cropped; showQueueBookTitleDialog = true }
                     KeystoneTarget.COLLECTION_COVER -> {
                         val book = coverTargetCollection; coverTargetCollection = null
                         book?.let { saveCollectionCoverToInternalStorage(context, cropped)?.let { p -> val m = collectionCovers.toMutableMap().apply { put(it.trim().lowercase(), p) }; collectionCovers = m; localStore.saveCollectionCovers(m) } }
@@ -1193,7 +1194,7 @@ fun BooksScreen(
                 pendingKeystoneRequest = null
                 when (target) {
                     KeystoneTarget.BULK_COVER, KeystoneTarget.BULK_PAGE -> showQueueBookTitleDialog = true
-                    KeystoneTarget.SINGLE_PAGE -> if (multiPageUriStrings.isNotEmpty()) activeModal = ActiveModal.MULTI_PAGE_STAGING
+                    KeystoneTarget.SINGLE_PAGE -> showQueueBookTitleDialog = true
                     KeystoneTarget.COLLECTION_COVER -> coverTargetCollection = null
                     KeystoneTarget.QR_SCAN -> Unit
                 }
@@ -1248,8 +1249,8 @@ fun BooksScreen(
             onRequestPdfDownload = { recs, title, name -> pendingPdfDownloadSpec = recs to title; pendingDownloadContent = null; activeModal = ActiveModal.NONE; exportFocusRecipe = null; downloadFileLauncher.launch(name) },
             onRequestTextDownload = { payload, name -> pendingDownloadContent = payload; pendingPdfDownloadSpec = null; activeModal = ActiveModal.NONE; exportFocusRecipe = null; downloadFileLauncher.launch(name) },
             onDismissActionSheet = { activeModal = ActiveModal.NONE },
-            onOpenCameraScan = { activeModal = ActiveModal.NONE; multiPageUriStrings = arrayListOf(); multiPageUseAi = geminiApiKey.isNotBlank(); runWithCameraPermission { val u = createTempCaptureUri(context); pendingCameraUri = u; fullResCameraLauncher.launch(u) } },
-            onOpenGalleryPhotos = { activeModal = ActiveModal.NONE; multiPageUriStrings = arrayListOf(); multiPageUseAi = geminiApiKey.isNotBlank(); photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onOpenCameraScan = { activeModal = ActiveModal.NONE; runWithCameraPermission { val u = createTempCaptureUri(context); pendingBulkCameraUri = u; bulkCameraLauncher.launch(u) } },
+            onOpenGalleryPhotos = { activeModal = ActiveModal.NONE; photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onOpenQrCamera = { activeModal = ActiveModal.NONE; runWithCameraPermission { val u = createTempCaptureUri(context); pendingQrCameraUri = u; qrCameraLauncher.launch(u) } },
             onOpenQrGallery = { activeModal = ActiveModal.NONE; qrGalleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onOpenUrlImport = { activeModal = ActiveModal.URL_IMPORT },

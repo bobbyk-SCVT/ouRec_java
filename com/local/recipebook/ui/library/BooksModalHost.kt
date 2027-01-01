@@ -1,4 +1,12 @@
 /*
+ * ARCH CONTRACT — BooksModalHost
+ * Role: Extracted dialog/sheet host for BooksScreen covering shelves, filters, scan queue inbox, export, and unified import sheets.
+ * Owns: Dialog/sheet visibility wiring from BooksModalHostData to BooksModalHostCallbacks.
+ * Does NOT own: Library state persistence (LocalRecipeStore) or queue worker execution (BookScanQueueRunner).
+ * Depends on: ui.library.ImportCookbookDialog, ui.library.ScanReviewInboxDialog, ui.library.ImportActionSheet, ui.library.LibraryExportSheet
+ * Invariant: Unified photo/doc scanning routes through ImportCookbookDialog -> BookScanQueueRunner -> ScanReviewInboxDialog.
+ */
+/*
  * FILE MAP
  * - BooksModalHostData & BooksModalHostCallbacks: internal state/action contracts
  * - BooksModalHost: extracted dialog/sheet owner + real bulk-organize appliedItems + onSaveRecipeNotes
