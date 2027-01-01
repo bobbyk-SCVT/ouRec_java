@@ -1,4 +1,14 @@
 /*
+ * ARCH CONTRACT — AppNavigation & GlobalPulloutActionTab
+ * Role: Top-level route/overlay router and hoisted always-on-top lower-right vertical pullout blade menu.
+ * Owns: Active screen routing, mutually exclusive wispy overlays (with SaveableStateHolder + return stack),
+ *       GlobalPulloutActionTab expanded/collapsed state, click-away catch-scrim, and GuidedTourOverlay hosting.
+ * Does NOT own: Individual screen/overlay internals, recipe persistence (RecipeBookAppState), or timer countdowns (KitchenDeviceHub).
+ * Depends on: RecipeBookAppState, ui.shared.BrandedOverlayFrame, ui.shared.LocalOverlayChrome, ui.tour.GuidedTourOverlay, ui.tour.tourTarget
+ * Invariant: GlobalPulloutActionTab MUST render at the root Box above all screens and BrandedOverlayFrame overlays;
+ *            always auto-collapse on action tap; never invent competing floating FABs or secondary edge tabs.
+ */
+/*
  * FILE MAP
  * - AppNavigation: top-level route/overlay router + wispy hoisted GlobalPulloutActionTab
  * - GlobalPulloutActionTab collapses on click-away via a transparent catch-scrim when expanded
@@ -83,14 +93,6 @@ private fun GlobalPulloutActionTab(
     val iconTint = tokens.accent.copy(alpha = if (expanded) 0.88f else 0.68f)
     val tabRadius = chrome.cornerRadiusDp.dp
     val borderAlpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f)
-    val railBorder = if (borderAlpha > 0f) {
-        BorderStroke(
-            OverlayChrome.InnerBorderWidth,
-            if (expanded) tokens.accent.copy(alpha = (borderAlpha * 1.4f).coerceIn(0f, 1f))
-            else tokens.accent.copy(alpha = (borderAlpha * 0.85f).coerceIn(0f, 1f))
-        )
-    } else null
-
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(topStart = (tabRadius + 6.dp), bottomStart = (tabRadius + 6.dp)),

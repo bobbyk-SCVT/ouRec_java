@@ -29,13 +29,27 @@ Every cornerstone `.kt` file begins with this structured block:
 
 ## 2. Cornerstone Registry
 - All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered and carry `ARCH CONTRACT` headers.
+- **`ui/AppNavigation.kt` (`GlobalPulloutActionTab`)** — Hoisted, always-on-top lower-right vertical pullout blade menu with click-away catch-scrim, active-timer indicator, and guided-tour anchors.
 - **`ui/shared/SigilOmniField.kt`** — Compact single-line tag/sigil omni-input primitive with left sigil dropdown, prominent inline `+` button, and floating hint cloud.
 
 ---
 
 ## 3. Hard Invariants & Design Constitution (Never Break Without Negotiation)
 - **3A (Architecture & Privacy):** Explicit formats bypass triage; immediate `filesDir` URI copy; Local-First & Private; opt-in Gemini Vision; Effortless I/O; Modular & Reuse-First; Zero System Barriers (`SmartShelf`); release notes on filesystem; directives inside `app/src/main/java/`; Living Directives.
-- **3B (Design & Interaction):** Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case); Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`); Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`); Plain-Language Zero-Jargon UI; **Single Modal Style (Fixed, Scrollable Dialog Only)**; **Rule 3B.7 (`SigilOmniField`)**.
+- **3B (Design & Interaction):**
+  - Cover-Flow Carousel geometry; Whisper at Rest → Wake on Touch (`textBoost` + calm Title Case);
+  - Wispy Mutually Exclusive Overlays (`BrandedOverlayFrame`);
+  - Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`);
+  - Plain-Language Zero-Jargon UI;
+  - **Single Modal Style (Fixed, Scrollable Dialog Only)**;
+  - **Rule 3B.7 (`SigilOmniField`):** Single-line input with left sigil selector dropdown, prominent filled inline `+` button, removable applied chips, and floating live-suggestion hint cloud.
+  - **Rule 3B.8 — Global Pullout Blade Menu (`GlobalPulloutActionTab`):**
+    1. **Always-on-top availability:** Renders at the `AppNavigation` root `Box` so overlays (`KitchenDevicesSheet`, `CookingUtilityDrawer`, `MealPlanSheet`, `BrandSettingsSheet`, and future `BrandedOverlayFrame` sheets) never trap, cover, or disable it.
+    2. **Single-chrome parity:** Uses `OverlayChromeConfig` / `LocalOverlayChrome` and `LocalThemeTokens` (`surface`, `accent`, `timerActive`)—never hardcoded colors or radii.
+    3. **Clear visual hierarchy:** Two-tier grouping (secondary tools on top, `WispyHairlineDivider`, high-frequency primary actions on bottom) plus `timerActive` tint on collapsed handle & Timers icon when timers are active.
+    4. **Cooperation contract for future features:** Any new global tool or mode registers via the rail's visibility/action contract (never invent a competing floating FAB or secondary edge tab). Any new overlay uses `BrandedOverlayFrame` with safe z-ordering so the rail remains reachable.
+    5. **Tour compatibility:** Keep `TourTargetId.PULLOUT_ACTION_TAB` and `RAIL_*` anchors wired cleanly with `Modifier.tourTarget(...)` so `GuidedTourOverlay` offsets its dialogue card to the left (`cardEndPad = 76.dp`).
+    6. **Auto-collapse discipline:** Tapping any action collapses the blade immediately (`onExpandedChange(false)`) before executing the callback.
 - **3C (File I/O & Export/Import Pipeline Rules):**
   1. **Single Intake Boundary (`RecipeIntakePipeline`):** Every incoming file, archive, or clipboard payload passes through `sniffBytes` / `stripBom` before parsing. Explicit structured formats (`.zip`, `.json`, `.xml`, `brand.bookExtension`) bypass generic text-paste triage.
   2. **Legacy Normalization & ID Remapping:** `RecipeExporter.importBundleFromUri` always remaps recipe/meal IDs (preserving internal `MealSlot.recipeId` links via `idRemap`) and normalizes blank note `id`/`type`/`date` fields.
@@ -51,6 +65,6 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 3 (A–D) — Single Modal Style, Branding & Warning Cleanup:** Standardized `BrandedOverlayFrame`, wired `chrome.cornerRadiusDp`, cleaned jargon/Title Case, cleared all icon deprecation warnings.
 - [x] **Step 4 (A–B) — `ARCH CONTRACT` Backfill Complete:** All 22 cornerstone files across domain and UI carry `ARCH CONTRACT` headers.
 - [x] **Step 5 (A–C) — `SigilOmniField` v2 Sitewide Sweep Complete:** Built Rule 3B.7 and migrated `OrganizeModalSheet`, `FilterBottomSheet`, `ShelfConfigDialog`, `ImportCookbookDialog`, `RecipeEditorSections`, and `BooksHeaderSection`.
-- [x] **Step 6A — Full I/O Pipeline Audit:** Audited `RecipeExporter`, `CookbookPdfExporter`, `RecipeQrCodec`, and `BooksModalHost`; identified XML import gap, PDF notes privacy gap, and filename inconsistencies.
-- [x] **Step 6B — I/O Pipeline Rules & Fixes:** Locked **Section 3C** rules into `ARCHITECTURE_LEDGER.md`, added `<recipeBook>` XML import to `RecipeExporter.kt`, added `includeNotes`/`redactPrivateNotes` rendering to `CookbookPdfExporter.kt`, and aligned PDF/QR export filenames.
-- [ ] **Step 7 — Next Initiative (Open):** Ready for your next feature or refinement!
+- [x] **Step 6 (A–B) — I/O Pipeline Audit, Rules & Fixes:** Locked Section 3C rules, added `<recipeBook>` XML import to `RecipeExporter`, added `includeNotes`/`redactPrivateNotes` rendering to `CookbookPdfExporter`, and aligned PDF/QR filenames.
+- [x] **Step 7 — Formalize & Audit `GlobalPulloutActionTab`:** Registered `GlobalPulloutActionTab` in Section 2, locked **Rule 3B.8** into `ARCHITECTURE_LEDGER.md`, added `ARCH CONTRACT` header to `AppNavigation.kt`, removed unused `railBorder`, and retired dead duplicate `PulloutActionTab` from `BooksScreen.kt`.
+- [ ] **Step 8 — Next Initiative (Open):** Ready for your next feature or refinement!

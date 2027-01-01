@@ -8,8 +8,7 @@
  */
 /*
  * FILE MAP
- * - PulloutActionTab: hoisted/collapsing quick actions (keeps QR/Export/Add/Layers)
- * - BooksContentBody: extracted LazyColumn + PulloutActionTab to stay under JVM 64KB method limit
+ * - BooksContentBody: extracted LazyColumn to stay under JVM 64KB method limit (rail hoisted to AppNavigation.GlobalPulloutActionTab)
  * - BooksScreenModals: extracted BooksModalHostData + BooksModalHostCallbacks builder to keep BooksScreen() well under 64KB
  * - BooksScreen: slim screen shell with startup scan-queue worker + egressPolicy defaults wired to BooksModalHost
  */
@@ -79,87 +78,6 @@ import kotlinx.coroutines.withContext
 
 private enum class ActiveModal {
     NONE, ACTION_SHEET, EXPORT_SHEET, MULTI_PAGE_STAGING, CLONE_PICKER, URL_IMPORT, PASTE_IMPORT, API_KEY
-}
-
-@Composable
-private fun PulloutActionTab(
-    showDevices: Boolean,
-    hasActiveTimers: Boolean,
-    showUtilityDrawer: Boolean,
-    showMealPlanner: Boolean,
-    showCart: Boolean,
-    showShare: Boolean,
-    onOpenDevices: () -> Unit,
-    onOpenUtilityDrawer: () -> Unit,
-    onOpenMealPlanner: () -> Unit,
-    onOpenCart: () -> Unit,
-    onShare: () -> Unit,
-    onAdd: () -> Unit,
-    onOpenLayers: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val tokens = LocalThemeTokens.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val hasSecondary = showShare || showUtilityDrawer || showDevices || hasActiveTimers
-
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp),
-        color = tokens.surfaceElevated,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, if (expanded) tokens.accent else tokens.border)
-    ) {
-        Column(modifier = Modifier.animateContentSize().width(52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            if (expanded) {
-                IconButton(onClick = { expanded = false; onOpenLayers() }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Rounded.Layers, "Layers", tint = tokens.accent, modifier = Modifier.size(19.dp))
-                }
-                if (showDevices || hasActiveTimers) {
-                    IconButton(onClick = { expanded = false; onOpenDevices() }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.VolumeUp, "Timers", tint = if (hasActiveTimers) tokens.timerActive else tokens.accent, modifier = Modifier.size(19.dp))
-                    }
-                }
-                if (showUtilityDrawer) {
-                    IconButton(onClick = { expanded = false; onOpenUtilityDrawer() }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.Build, "Utility", tint = tokens.accent, modifier = Modifier.size(19.dp))
-                    }
-                }
-                if (showShare) {
-                    IconButton(onClick = { expanded = false; onShare() }, modifier = Modifier.size(40.dp)) {
-                        Icon(Icons.Rounded.IosShare, "Share or Export", tint = tokens.accent, modifier = Modifier.size(19.dp))
-                    }
-                }
-                if (hasSecondary && (showMealPlanner || showCart)) {
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), color = tokens.border)
-                }
-                if (showMealPlanner) {
-                    IconButton(onClick = { expanded = false; onOpenMealPlanner() }, modifier = Modifier.size(50.dp)) {
-                        Icon(Icons.Rounded.CalendarMonth, "Meal Planner", tint = tokens.accent, modifier = Modifier.size(25.dp))
-                    }
-                }
-                if (showCart) {
-                    IconButton(onClick = { expanded = false; onOpenCart() }, modifier = Modifier.size(50.dp)) {
-                        Icon(Icons.Rounded.ShoppingCart, "Running List", tint = tokens.accent, modifier = Modifier.size(25.dp))
-                    }
-                }
-                IconButton(onClick = { expanded = false; onAdd() }, modifier = Modifier.size(52.dp)) {
-                    Icon(Icons.Rounded.Add, "Add or Import", tint = tokens.accent, modifier = Modifier.size(28.dp))
-                }
-                HorizontalDivider(modifier = Modifier.padding(horizontal = 10.dp), color = tokens.border)
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth().height(48.dp).clickable { expanded = !expanded },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronLeft,
-                    contentDescription = if (expanded) "Collapse actions" else "Open quick actions",
-                    tint = if (hasActiveTimers && !expanded) tokens.timerActive else tokens.accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
