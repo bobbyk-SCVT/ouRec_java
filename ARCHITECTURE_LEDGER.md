@@ -29,7 +29,7 @@ Every cornerstone `.kt` file begins with this structured block:
 
 ## 2. Cornerstone Registry
 - All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered and carry `ARCH CONTRACT` headers.
-- **`ui/shared/SigilOmniField.kt`** — Unified tag/sigil omni-input primitive with `ARCH CONTRACT` header.
+- **`ui/shared/SigilOmniField.kt`** — Compact single-line tag/sigil omni-input primitive with left sigil dropdown, prominent inline `+` button, and floating hint cloud.
 
 ---
 
@@ -41,7 +41,7 @@ Every cornerstone `.kt` file begins with this structured block:
   - Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`);
   - Plain-Language Zero-Jargon UI;
   - **Single Modal Style (Fixed, Scrollable Dialog Only)**;
-  - **Rule 3B.7 — Unified Tag & Sigil Input (`SigilOmniField`):** All tag, collection, shelf, meal, ingredient, and equipment inputs reuse `ui/shared/SigilOmniField.kt`, always pair sigils with plain-English labels (`# Tag`, `& Collection`, `@ Meal`, `+ Shelf`, `$ Ingredient`, `% Equipment`), provide live tappable suggestion hits from the library (no dead-end typing), turn applied rules into removable chips, and use high-contrast input backing (`surfaceElevated` ~0.82–0.88 alpha) so background posters don't bleed through.
+  - **Rule 3B.7 — Unified Tag & Sigil Input (`SigilOmniField`):** Single-line input with left sigil selector dropdown (`# Tag`, `& Collection`, `@ Meal`, `+ Shelf`, `$ Ingredient`, `% Equipment`), prominent filled inline `+` button, removable applied chips, and floating live-suggestion hint cloud.
 
 ---
 
@@ -51,5 +51,6 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 3 (A–D) — Single Modal Style, Branding & Warning Cleanup:** Standardized `BrandedOverlayFrame`, wired `chrome.cornerRadiusDp`, cleaned jargon/Title Case, cleared all icon deprecation warnings.
 - [x] **Step 4 (A–B) — `ARCH CONTRACT` Backfill Complete:** All 22 cornerstone files across domain and UI carry `ARCH CONTRACT` headers.
 - [x] **Step 5A — Directive & Shared Component (`SigilOmniField.kt`):** Locked **Rule 3B.7** into `ARCHITECTURE_LEDGER.md` and built `ui/shared/SigilOmniField.kt`.
-- [x] **Step 5B — Migrate Primary Callers:** Migrated `OrganizeModalSheet.kt`, `FilterBottomSheet.kt`, and `ShelfConfigDialog.kt` to `SigilOmniField` (live suggestions for meals, collections, tags, ingredients, and equipment).
-- [ ] **Step 5C — Sweep Remaining Inputs:** Audit `BooksHeaderSection.kt`, `RecipeEditorSections.kt`, and `ImportCookbookDialog.kt`.
+- [x] **Step 5B & 5B.2 — Primary Callers & Compact v2:** Migrated `OrganizeModalSheet.kt`, `FilterBottomSheet.kt`, and `ShelfConfigDialog.kt` to compact single-line `SigilOmniField` v2 with floating hint cloud.
+- [x] **Step 5C — Sitewide Sweep Complete:** Migrated `ImportCookbookDialog.kt` Apply-to-all input to `SigilOmniField`, converted `OrganizationSection` in `RecipeEditorSections.kt` from `ModalBottomSheet` to `BrandedOverlayFrame`, and wired `chrome.cornerRadiusDp` + calm copy in `BooksHeaderSection.kt`.
+- [ ] **Step 6 — Next Initiative (Open):** Ready for your next feature or refinement!

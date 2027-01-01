@@ -37,7 +37,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.core.branding.BrandSkin
+import com.local.recipebook.ui.shared.BrandedOverlayFrame
 import com.local.recipebook.ui.shared.LocalOverlayChrome
+import com.local.recipebook.ui.shared.WispyPrimaryButton
 import com.local.recipebook.ui.shared.OverlayChrome
 import com.local.recipebook.data.schema.EquipmentItem
 import com.local.recipebook.data.schema.IngredientItem
@@ -207,10 +210,10 @@ fun OrganizationSection(
     }
 
     if (showSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSheet = false },
-            sheetGesturesEnabled = false,
-            containerColor = tokens.surface
+        BrandedOverlayFrame(
+            brand = BrandSkin(),
+            heightFraction = 0.84f,
+            onDismiss = { showSheet = false }
         ) {
             CompositionLocalProvider(LocalOverscrollFactory provides null) {
                 Column(

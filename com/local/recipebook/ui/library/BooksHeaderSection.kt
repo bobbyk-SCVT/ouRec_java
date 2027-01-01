@@ -36,6 +36,7 @@ import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.storage.LibraryViewMode
 import com.local.recipebook.ui.shared.BrandHeader
+import com.local.recipebook.ui.shared.LocalOverlayChrome
 
 @Composable
 fun BooksHeaderSection(
@@ -93,7 +94,7 @@ fun BooksHeaderSection(
                     onValueChange = onIncludeQueryChange,
                     placeholder = {
                         Text(
-                            "Include: title, \$ingredient, #tag...",
+                            "Search title, \$ingredient, #tag...",
                             color = tokens.textSecondary,
                             fontSize = 13.sp
                         )
@@ -160,7 +161,7 @@ fun BooksHeaderSection(
                                 }
                             }
                         },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape((LocalOverlayChrome.current.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp)
                 )
 
                 Row(
@@ -178,7 +179,7 @@ fun BooksHeaderSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = if (excludeTokens.isNotEmpty()) "Hide recipes with (${excludeTokens.size})" else "Exclude items (optional)",
+                        text = if (excludeTokens.isNotEmpty()) "Hide recipes with (${excludeTokens.size})" else "Hide items (optional)",
                         color = if (excludeTokens.isNotEmpty()) tokens.timerActive else tokens.textSecondary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -210,7 +211,7 @@ fun BooksHeaderSection(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape((LocalOverlayChrome.current.cornerRadiusDp * 0.7f).coerceIn(4f, 20f).dp)
                     )
                 }
             }

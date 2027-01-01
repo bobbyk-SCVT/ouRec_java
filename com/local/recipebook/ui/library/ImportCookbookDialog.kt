@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — ImportCookbookDialog
+ * Role: Fixed dialog for queuing multi-page cookbook scans or .docx/.txt imports with optional cover art and batch tags.
+ * Owns: Dialog expand/collapse state, book title, and batch tag/collection/meal staging via SigilOmniField.
+ * Does NOT own: Queue execution (BookScanQueueRunner) or omni-input UI (SigilOmniField).
+ * Depends on: ui.shared.SigilOmniField, core.theme.LocalThemeTokens
+ * Invariant: Reuse SigilOmniField for Apply-to-all batch tagging; zero duplicate suggestion-row logic.
+ */
 package com.local.recipebook.ui.library
 
 import android.graphics.BitmapFactory
@@ -25,6 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.shared.SigilOmniField
+import com.local.recipebook.ui.shared.SigilOption
+import com.local.recipebook.ui.shared.SigilSuggestionItem
 import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -336,86 +347,39 @@ fun ImportCookbookDialog(
                     }
 
                     if (isApplyAllExpanded) {
-                        OutlinedTextField(
-                            value = applyAllInput,
-                            onValueChange = { updated ->
-                                if (updated.contains(",")) {
-                                    val parts = updated.split(",")
-                                    parts.dropLast(1).forEach { commitApplyAllToken(it) }
-                                    applyAllInput = parts.last()
-                                } else {
-                                    applyAllInput = updated
+                        val batchSigils = remember {
+                            listOf(
+                                SigilOption("@", "Meal"),
+                                SigilOption("&", "Collection"),
+                                SigilOption("#", "Tag")
+                            )
+                        }
+                        val batchApplied = remember(batchMeals, batchCategories, batchTags) {
+                            batchMeals.map { SigilSuggestionItem("@", it) } +
+                                batchCategories.map { SigilSuggestionItem("&", it) } +
+                                batchTags.map { SigilSuggestionItem("#", it) }
+                        }
+                        val batchCatalog = remember(existingMeals, existingCategories, existingTags) {
+                            existingMeals.distinctBy { it.lowercase() }.map { SigilSuggestionItem("@", it) } +
+                                existingCategories.distinctBy { it.lowercase() }.map { SigilSuggestionItem("&", it) } +
+                                existingTags.distinctBy { it.lowercase() }.map { SigilSuggestionItem("#", it.lowercase()) }
+                        }
+                        SigilOmniField(
+                            placeholder = "Search or add (@meal, &collection, #tag)...",
+                            sigils = batchSigils,
+                            appliedItems = batchApplied,
+                            catalogItems = batchCatalog,
+                            allowCreate = true,
+                            defaultPrefix = "#",
+                            onAddItem = { item -> commitApplyAllToken(item.rawToken) },
+                            onRemoveItem = { item ->
+                                when (item.prefix) {
+                                    "@" -> onBatchMealsChange(batchMeals - item.value)
+                                    "&" -> onBatchCategoriesChange(batchCategories - item.value)
+                                    else -> onBatchTagsChange(batchTags - item.value)
                                 }
-                            },
-                            placeholder = { Text("@meal, &collection, #tag...", fontSize = 12.sp) },
-                            singleLine = true,
-                            trailingIcon = {
-                                if (applyAllInput.isNotBlank()) {
-                                    TextButton(
-                                        onClick = ::commitInputBuffer,
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                    ) {
-                                        Text("Add", color = tokens.accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
+                            }
                         )
-
-                        if (suggestions.isNotEmpty()) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                suggestions.forEach { hint ->
-                                    AssistChip(
-                                        onClick = {
-                                            commitApplyAllToken(hint)
-                                            applyAllInput = ""
-                                        },
-                                        label = { Text(hint, fontSize = 11.sp) }
-                                    )
-                                }
-                            }
-                        }
-
-                        if (totalBatchItems > 0) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                batchMeals.forEach { meal ->
-                                    InputChip(
-                                        selected = true,
-                                        onClick = { onBatchMealsChange(batchMeals - meal) },
-                                        label = { Text("@$meal", fontSize = 11.sp) },
-                                        trailingIcon = {
-                                            Icon(Icons.Rounded.Close, "Remove @$meal", Modifier.size(13.dp))
-                                        }
-                                    )
-                                }
-                                batchCategories.forEach { cat ->
-                                    InputChip(
-                                        selected = true,
-                                        onClick = { onBatchCategoriesChange(batchCategories - cat) },
-                                        label = { Text("&$cat", fontSize = 11.sp) },
-                                        trailingIcon = {
-                                            Icon(Icons.Rounded.Close, "Remove &$cat", Modifier.size(13.dp))
-                                        }
-                                    )
-                                }
-                                batchTags.forEach { tag ->
-                                    InputChip(
-                                        selected = true,
-                                        onClick = { onBatchTagsChange(batchTags - tag) },
-                                        label = { Text("#$tag", fontSize = 11.sp) },
-                                        trailingIcon = {
-                                            Icon(Icons.Rounded.Close, "Remove #$tag", Modifier.size(13.dp))
-                                        }
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
 
