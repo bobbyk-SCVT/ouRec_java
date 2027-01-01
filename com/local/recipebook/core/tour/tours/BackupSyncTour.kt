@@ -17,7 +17,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val backupSyncTour = TourManifest(
     id = TourRegistry.BACKUP_SYNC_TOUR_ID,
-    version = 2,
+    version = 4,
     kind = TourKind.ONBOARDING,
     title = "Backups & Household Sync",
     summary = "Protect your recipe book in Google Drive, Dropbox, or a folder on your phone—and share it with your household.",
@@ -43,27 +43,28 @@ val backupSyncTour = TourManifest(
         TourStep(
             id = "bk_settings_icon",
             targetId = TourTargetId.RAIL_SETTINGS_ICON,
-            title = "Open Storage, backup & profile",
-            body = "Inside Settings, expand Storage, backup & profile. Tap Choose folder to link your Drive or backup folder, then pick Local, Manual, or Auto.",
-            gesture = TourGesture.OBSERVE
+            title = "Open Settings",
+            body = "Tap the Settings cog here to open Storage, backup & profile.",
+            gesture = TourGesture.TAP,
+            requiredRepetitions = 1
         ),
         TourStep(
             id = "bk_profile",
-            targetId = null,
+            targetId = TourTargetId.SETTINGS_STORAGE_CARD,
             title = "Optional kitchen profile",
             body = "Add your Name and an optional @handle so recipes and meals show who added or edited them—no account or password needed.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "bk_household",
-            targetId = null,
+            targetId = TourTargetId.SETTINGS_BACKUP_FOLDER_BTN,
             title = "Share with your household",
             body = "Want two phones to share the same recipes? Point both devices to the same shared Drive or cloud folder. Each phone writes to its own file inside sync/, so you never overwrite each other when you tap Merge from folder.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "bk_guests",
-            targetId = null,
+            targetId = TourTargetId.SETTINGS_GUEST_LOCATIONS,
             title = "Guest locations (read-only shelves)",
             body = "Visiting a friend's shared folder? Add it under Guest locations. Each spot gets its own read-only shelf and independent Resync—deletes never cross between Homes and Guests.",
             gesture = TourGesture.OBSERVE

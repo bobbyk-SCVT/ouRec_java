@@ -30,7 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.identity.PrefsInstallIdentityStore
 import com.local.recipebook.core.source.SyncPolicy
+import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
+import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.data.storage.ImportDuplicateMode
 import com.local.recipebook.data.storage.LocalRecipeStore
 import com.local.recipebook.data.storage.SafFolderSyncProvider
@@ -41,6 +43,7 @@ import java.util.Locale
 
 @Composable
 fun StorageSyncSettingsCard(
+    startExpanded: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalThemeTokens.current
@@ -50,7 +53,7 @@ fun StorageSyncSettingsCard(
     val localStore = remember(context) { LocalRecipeStore(context) }
     val identityStore = remember(context) { PrefsInstallIdentityStore(context) }
 
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember(startExpanded) { mutableStateOf(startExpanded) }
     var isBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
 
@@ -95,6 +98,7 @@ fun StorageSyncSettingsCard(
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize()
+            .tourTarget(TourTargetId.SETTINGS_STORAGE_CARD)
     ) {
         Column(
             modifier = Modifier
@@ -203,7 +207,7 @@ fun StorageSyncSettingsCard(
                     WispyPrimaryButton(
                         text = if (savedTreeUri == null) "Choose folder" else "Change folder",
                         onClick = { folderPickerLauncher.launch(savedTreeUri) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f).tourTarget(TourTargetId.SETTINGS_BACKUP_FOLDER_BTN)
                     )
                     if (savedTreeUri != null) {
                         WispyGhostButton(
@@ -384,7 +388,7 @@ fun StorageSyncSettingsCard(
                 WispyGhostButton(
                     text = "Add guest folder",
                     onClick = { guestFolderLauncher.launch(null) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().tourTarget(TourTargetId.SETTINGS_GUEST_LOCATIONS)
                 )
 
                 guestLocations.forEach { loc ->

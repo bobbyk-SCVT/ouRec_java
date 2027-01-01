@@ -215,6 +215,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
     var activeTourManifestId by rememberSaveable { mutableStateOf(TourRegistry.CREATE_SHELF_TOUR_ID) }
     var returnToToursOnTourEnd by rememberSaveable { mutableStateOf(false) }
     var brandSettingsStartOnTours by rememberSaveable { mutableStateOf(false) }
+    var brandSettingsStartOnStorage by rememberSaveable { mutableStateOf(false) }
     var tourHistory by remember(appState.showBrandSettingsSheet, appState.isSandboxTourActive) {
         mutableStateOf(localStore.loadCompletedTourVersions())
     }
@@ -528,6 +529,50 @@ fun AppNavigation(appState: RecipeBookAppState) {
 
             // Mutually exclusive in-app wispy overlays inside root Box; SaveableStateHolder preserves each overlay's state
             when {
+                appState.showBrandSettingsSheet -> {
+                    overlayStateHolder.SaveableStateProvider("rail_settings") {
+                        BackHandler {
+                            brandSettingsStartOnTours = false
+                            brandSettingsStartOnStorage = false
+                            dismissActiveOverlay()
+                        }
+                        BrandSettingsSheet(
+                            brand = appState.brand,
+                            themeIndex = appState.themeIndex,
+                            onSelectThemeIndex = appState::selectTheme,
+                            onSaveBrand = appState::saveBrand,
+                            completedTourVersions = tourHistory,
+                            startOnToursExpanded = brandSettingsStartOnTours,
+                            startOnStorageExpanded = brandSettingsStartOnStorage,
+                            onLaunchTour = { manifest ->
+                                closeAllOverlaysForTour()
+                                returnToToursOnTourEnd = true
+                                brandSettingsStartOnTours = false
+                                brandSettingsStartOnStorage = false
+                                activeTourManifestId = manifest.id
+                                activeTourStepIndex = 0
+                                val firstTarget = manifest.steps.firstOrNull { it.targetId != null }?.targetId
+                                appState.enterTourSandbox(firstTarget)
+                            },
+                            onMarkAllToursComplete = {
+                                TourRegistry.allManifests.forEach { manifest ->
+                                    localStore.markTourCompleted(manifest.id, manifest.version)
+                                }
+                                tourHistory = TourRegistry.allManifests.associate { it.id to it.version }
+                            },
+                            onResetTourHistory = {
+                                localStore.resetTourHistory()
+                                tourHistory = emptyMap()
+                            },
+                            onDismiss = {
+                                brandSettingsStartOnTours = false
+                                brandSettingsStartOnStorage = false
+                                dismissActiveOverlay()
+                            }
+                        )
+                    }
+                }
+
                 appState.showMealPlannerSheet -> {
                     overlayStateHolder.SaveableStateProvider("rail_meal_planner") {
                         BackHandler {
@@ -763,6 +808,29 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 closeAllOverlaysForTour()
                                 railExpanded = true
                             }
+                            "bk_open_rail" -> {
+                                brandSettingsStartOnStorage = false
+                                appState.showBrandSettingsSheet = false
+                                railExpanded = false
+                            }
+                            "bk_settings_icon" -> {
+                                brandSettingsStartOnStorage = false
+                                appState.showBrandSettingsSheet = false
+                                railExpanded = true
+                            }
+                            "bk_profile",
+                            "bk_household",
+                            "bk_guests" -> {
+                                railExpanded = false
+                                brandSettingsStartOnTours = false
+                                brandSettingsStartOnStorage = true
+                                appState.showBrandSettingsSheet = true
+                            }
+                            "bk_done" -> {
+                                brandSettingsStartOnStorage = false
+                                appState.showBrandSettingsSheet = false
+                                railExpanded = false
+                            }
                             "rail_done",
                             "shelf_peek" -> {
                                 railExpanded = false
@@ -924,7 +992,14 @@ fun AppNavigation(appState: RecipeBookAppState) {
                         when (stepId) {
                             "shelf_tap_add" -> appState.openNewShelfForTour()
                             "shelf_tap_save" -> appState.saveDemoShelfForTour()
-                            "rail_open" -> railExpanded = true
+                            "rail_open",
+                            "bk_open_rail" -> railExpanded = true
+                            "bk_settings_icon" -> {
+                                railExpanded = false
+                                brandSettingsStartOnTours = false
+                                brandSettingsStartOnStorage = true
+                                appState.showBrandSettingsSheet = true
+                            }
                             "tok_open_search" -> appState.openSearchForTour()
                             "pp_open_rail",
                             "pg_open_rail",
@@ -1103,41 +1178,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
         )
     }
 
-    // Branded fixed dialog for Theme & Appearance + Guided Tours hub
-    if (appState.showBrandSettingsSheet) {
-        BrandSettingsSheet(
-            brand = appState.brand,
-            themeIndex = appState.themeIndex,
-            onSelectThemeIndex = appState::selectTheme,
-            onSaveBrand = appState::saveBrand,
-            completedTourVersions = tourHistory,
-            startOnToursExpanded = brandSettingsStartOnTours,
-            onLaunchTour = { manifest ->
-                // Always start every tour from a clean home screen with all dialogs closed
-                closeAllOverlaysForTour()
-                returnToToursOnTourEnd = true
-                brandSettingsStartOnTours = false
-                activeTourManifestId = manifest.id
-                activeTourStepIndex = 0
-                val firstTarget = manifest.steps.firstOrNull { it.targetId != null }?.targetId
-                appState.enterTourSandbox(firstTarget)
-            },
-            onMarkAllToursComplete = {
-                TourRegistry.allManifests.forEach { manifest ->
-                    localStore.markTourCompleted(manifest.id, manifest.version)
-                }
-                tourHistory = TourRegistry.allManifests.associate { it.id to it.version }
-            },
-            onResetTourHistory = {
-                localStore.resetTourHistory()
-                tourHistory = emptyMap()
-            },
-            onDismiss = {
-                brandSettingsStartOnTours = false
-                dismissActiveOverlay()
-            }
-        )
-    }
+
 
     availableUpdate?.let { update ->
         val tokens = LocalThemeTokens.current

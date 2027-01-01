@@ -159,6 +159,7 @@ fun BrandSettingsSheet(
     onSaveBrand: (BrandSkin) -> Unit,
     completedTourVersions: Map<String, Int> = emptyMap(),
     startOnToursExpanded: Boolean = false,
+    startOnStorageExpanded: Boolean = false,
     onLaunchTour: (TourManifest) -> Unit = {},
     onMarkAllToursComplete: () -> Unit = {},
     onResetTourHistory: () -> Unit = {},
@@ -286,7 +287,15 @@ fun BrandSettingsSheet(
         var showTourSearch by remember { mutableStateOf(false) }
         var tourSearchQuery by remember { mutableStateOf("") }
 
+        val settingsListState = rememberLazyListState()
+        LaunchedEffect(startOnStorageExpanded) {
+            if (startOnStorageExpanded) {
+                settingsListState.animateScrollToItem(index = (settingsListState.layoutInfo.totalItemsCount - 2).coerceAtLeast(0))
+            }
+        }
+
         LazyColumn(
+            state = settingsListState,
             modifier = Modifier
                 .fillMaxWidth()
                 .animateContentSize(),
@@ -1241,7 +1250,7 @@ fun BrandSettingsSheet(
             }
 
             item {
-                StorageSyncSettingsCard()
+                StorageSyncSettingsCard(startExpanded = startOnStorageExpanded)
             }
 
             item {
