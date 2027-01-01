@@ -147,10 +147,20 @@ class SafFolderSyncProvider(
     }
 
     /**
-     * Reads all host recipes/meals from sync/ (and fallback ourecipes-latest.json) WITHOUT applying
-     * tombstones to the local library. Used to populate a locked, read-only Guest Shelf.
+     * Reads only host recipes/meals marked `shareWithGuests = true` from sync/ (and fallback
+     * ourecipes-latest.json) WITHOUT applying tombstones to the local library. Used to populate
+     * a locked, read-only Guest Shelf.
      */
-    suspend fun pullHostEnvelopesReadOnly(): Result<List<RemoteSnapshotEnvelope>> = pullEnvelopes()
+    suspend fun pullHostEnvelopesReadOnly(): Result<List<RemoteSnapshotEnvelope>> =
+        pullEnvelopes().map { envelopes ->
+            envelopes.map { env ->
+                env.copy(
+                    recipes = env.recipes.filter { it.shareWithGuests },
+                    meals = env.meals.filter { it.shareWithGuests },
+                    deletedIds = emptyMap()
+                )
+            }
+        }
 
     override suspend fun listRemoteFiles(): Result<List<String>> = withContext(Dispatchers.IO) {
         runCatching {

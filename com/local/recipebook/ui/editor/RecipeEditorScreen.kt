@@ -74,6 +74,7 @@ fun RecipeEditorScreen(
     val initialTags = existingRecipe?.tags ?: listOf("homemade")
     val initialRelatedRecipeIds = existingRecipe?.relatedRecipeIds ?: emptyList()
     val initialNotes = remember(existingRecipe) { existingRecipe?.notes ?: emptyList() }
+    val initialShareWithGuests = existingRecipe?.shareWithGuests ?: false
 
     val initialAssignedMeals = remember(existingRecipe, availableMeals) {
         val recId = existingRecipe?.id ?: return@remember emptyList()
@@ -88,6 +89,7 @@ fun RecipeEditorScreen(
     var categories by remember { mutableStateOf(initialCategories) }
     var subtitle by remember { mutableStateOf(initialSubtitle) }
     var imagePath by remember { mutableStateOf(initialImagePath) }
+    var shareWithGuests by remember { mutableStateOf(initialShareWithGuests) }
     var servingsText by remember { mutableStateOf(initialServingsText) }
     var prepText by remember { mutableStateOf(initialPrepText) }
     var cookText by remember { mutableStateOf(initialCookText) }
@@ -265,7 +267,8 @@ fun RecipeEditorScreen(
                                 isFavorite = existingRecipe?.isFavorite ?: false,
                                 rating = existingRecipe?.rating ?: 0,
                                 relatedRecipeIds = relatedRecipeIds.distinct(),
-                                provenance = existingRecipe?.provenance
+                                provenance = existingRecipe?.provenance,
+                                shareWithGuests = shareWithGuests
                             )
                             onSave(saved, assignedMeals)
                         },

@@ -69,7 +69,8 @@ data class Meal(
     val provenance: ProvenanceStamp? = null,
     val createdBy: String? = null,
     val lastEditedBy: String? = null,
-    val updatedAtEpochMs: Long = 0L
+    val updatedAtEpochMs: Long = 0L,
+    val shareWithGuests: Boolean = false
 ) {
     val collections: List<String>
         get() = effectiveCategories

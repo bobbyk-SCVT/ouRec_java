@@ -100,12 +100,14 @@ fun MealEditorScreen(
     val initialSlots = existingMeal?.slots ?: emptyList()
     val initialTimeline = existingMeal?.timelineSteps ?: emptyList()
     val initialNotes = existingMeal?.notes ?: ""
+    val initialShareWithGuests = existingMeal?.shareWithGuests ?: false
 
     var name by remember { mutableStateOf(initialName) }
     var subtitle by remember { mutableStateOf(initialSubtitle) }
     var categories by remember { mutableStateOf(initialCategories) }
     var tags by remember { mutableStateOf(initialTags) }
     var imagePath by remember { mutableStateOf(initialImagePath) }
+    var shareWithGuests by remember { mutableStateOf(initialShareWithGuests) }
     var slots by remember { mutableStateOf(initialSlots) }
     var timelineSteps by remember { mutableStateOf(initialTimeline) }
     var notes by remember { mutableStateOf(initialNotes) }
@@ -226,7 +228,8 @@ fun MealEditorScreen(
                                 notes = notes.trim(),
                                 imagePath = imagePath,
                                 isFavorite = existingMeal?.isFavorite ?: false,
-                                isSavedToLibrary = existingMeal?.isSavedToLibrary ?: true
+                                isSavedToLibrary = existingMeal?.isSavedToLibrary ?: true,
+                                shareWithGuests = shareWithGuests
                             )
                             onSave(saved)
                         },
@@ -260,6 +263,45 @@ fun MealEditorScreen(
             contentPadding = PaddingValues(top = 12.dp, bottom = 84.dp)
         ) {
             // 1. Core Identity
+            item {
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                    color = tokens.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, tokens.border.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Share with guests",
+                                color = tokens.textPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = if (shareWithGuests) "Visible to your Home and read-only Guests" else "Home only (backed up, hidden from Guests)",
+                                color = tokens.textSecondary,
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Switch(
+                            checked = shareWithGuests,
+                            onCheckedChange = { shareWithGuests = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = tokens.background,
+                                checkedTrackColor = tokens.accent
+                            )
+                        )
+                    }
+                }
+            }
+
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
