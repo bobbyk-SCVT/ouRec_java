@@ -86,6 +86,7 @@ fun BrandedPosterCard(
     isFavorite: Boolean = false,
     rating: Int = 0,
     hasActiveTimer: Boolean = false,
+    isHomeOnly: Boolean = false,
     focusAlpha: Float = 1f,
     textBoost: Float = 0f,
     onClick: () -> Unit = {},
@@ -346,6 +347,38 @@ fun BrandedPosterCard(
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 0.4.sp
+                            )
+                        }
+                    }
+                }
+
+                // Top-left: Subtle Home-only indicator (hidden when shared with guests)
+                if (isHomeOnly && effectiveBadge.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = tokens.surface.copy(alpha = 0.82f),
+                        border = BorderStroke(0.75.dp, tokens.border.copy(alpha = 0.55f)),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp)
+                            .alpha(badgeAlpha)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = "Home only",
+                                tint = tokens.textSecondary,
+                                modifier = Modifier.size(11.dp)
+                            )
+                            Text(
+                                text = "Home",
+                                color = tokens.textSecondary,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
