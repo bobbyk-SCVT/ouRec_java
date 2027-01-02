@@ -166,6 +166,31 @@ class SafFolderSyncProvider(
         }
 
     /**
+     * Scans guests/device-*.json inside THIS folder so a host automatically discovers
+     * any guest who dropped their snapshot into the shared folder—without requiring the
+     * host to manually link a separate folder. Always clears deletedIds and filters to
+     * `shareWithGuests = true` so deletes never cross between Homes and Guests.
+     */
+    suspend fun pullGuestEnvelopesReadOnly(): Result<List<RemoteSnapshotEnvelope>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            val guestsDir = root.findFile("guests")?.takeIf { it.isDirectory }
+                ?: return@runCatching emptyList()
+            guestsDir.listFiles()
+                .filter { it.isFile && it.name?.endsWith(".json") == true }
+                .mapNotNull { file -> readEnvelopeFile(file) }
+                .map { env ->
+                    env.copy(
+                        recipes = env.recipes.filter { it.shareWithGuests },
+                        meals = env.meals.filter { it.shareWithGuests },
+                        deletedIds = emptyMap()
+                    )
+                }
+        }
+    }
+
+    /**
      * Writes THIS device's active cooking session into sessions/session-<installId>.json.
      * Kept separate from library backups and rotating history/ snapshots so handoffs never bloat backups.
      * NEVER called for Guest folders.

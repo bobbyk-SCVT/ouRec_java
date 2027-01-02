@@ -523,9 +523,47 @@ fun StorageSyncSettingsCard(
                                                         " Isolated ${guestPeerEnvs.size} file(s) from $peerNames (no cross-deletes)."
                                                     } else ""
 
+                                                    // Auto-discover guest snapshots dropped into guests/ in the same shared folder
+                                                    var discoveredGuests = 0
+                                                    provider.pullGuestEnvelopesReadOnly().onSuccess { guestEnvs ->
+                                                        val grouped = guestEnvs.groupBy { env ->
+                                                            env.ownerProfile?.effectiveHousehold?.takeIf { it.isNotBlank() }
+                                                                ?: env.ownerProfile?.displayName?.takeIf { it.isNotBlank() }
+                                                                ?: env.deviceInstallId.ifBlank { "Guest" }
+                                                        }
+                                                        val now = System.currentTimeMillis()
+                                                        grouped.forEach { (guestLabel, envs) ->
+                                                            val safeKey = guestLabel.trim().lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_').ifBlank { "guest" }
+                                                            val locId = "guest_auto_$safeKey"
+                                                            val existingLoc = SafFolderSyncProvider.loadGuestLocations(context).firstOrNull { it.id == locId }
+                                                            val sigilId = envs.firstOrNull()?.ownerProfile?.houseSigilId ?: existingLoc?.houseSigilId ?: "home"
+                                                            val count = envs.sumOf { it.recipes.size }
+                                                            val loc = com.local.recipebook.data.storage.GuestLocation(
+                                                                id = locId,
+                                                                label = guestLabel.trim(),
+                                                                treeUri = savedTreeUri.toString(),
+                                                                lastSyncEpochMs = now,
+                                                                recipeCount = count,
+                                                                isVisibleOnHome = existingLoc?.isVisibleOnHome ?: true,
+                                                                houseSigilId = sigilId
+                                                            )
+                                                            SafFolderSyncProvider.upsertGuestLocation(context, loc)
+                                                            localStore.upsertSmartShelf(
+                                                                com.local.recipebook.data.storage.SmartShelf(
+                                                                    id = "shelf_${loc.id}",
+                                                                    title = "[${loc.label}]",
+                                                                    guestLocationId = loc.id,
+                                                                    isReadOnlyGuest = true
+                                                                )
+                                                            )
+                                                            discoveredGuests++
+                                                        }
+                                                    }
+                                                    val guestNote = if (discoveredGuests > 0) " Found $discoveredGuests guest shelf(s) in guests/." else ""
+
                                                     statusMessage = when {
-                                                        totalDeleted > 0 -> "Merged $totalRecipes update(s) & removed $totalDeleted deleted item(s).$isolatedNote"
-                                                        else -> "Merged $totalRecipes recipe update(s) from ${memberEnvs.size} house file(s).$isolatedNote"
+                                                        totalDeleted > 0 -> "Merged $totalRecipes update(s) & removed $totalDeleted deleted item(s).$isolatedNote$guestNote"
+                                                        else -> "Merged $totalRecipes recipe update(s) from ${memberEnvs.size} house file(s).$isolatedNote$guestNote"
                                                     }
                                                 }
                                             }
