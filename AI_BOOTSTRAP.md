@@ -3,7 +3,7 @@
 This file is the entry directive for any AI or code interpreter working in the `ouRecipes` repository.
 
 ## Required Operating Loop
-1. **Read `ARCHITECTURE_LEDGER.md` first** (located alongside this file in `app/src/main/java/`) — load Section 2 (Cornerstone Registry), Section 3 (Hard Invariants + Design & Function Constitution), and Section 4 (Rollout Status).
+1. **Read `ARCHITECTURE_LEDGER.md` and `DESIGN_GUIDE.md` first** (located alongside this file in `app/src/main/java/`) — load Section 2 (Cornerstone Registry), Section 3 (Hard Invariants + Design & Function Constitution), Section 4 (Rollout Status), and the visual/interaction rules in `DESIGN_GUIDE.md`.
 2. **Verify against the actual source** — confirm exact file paths, `package` declarations, method signatures, and parameter names inside the *current* repo bundle before writing code or applying string-based edits.
 3. **Preserve and update `ARCH CONTRACT` headers** — keep lines 1–12 accurate on every cornerstone `.kt` file you create or modify.
 4. **Update `app/src/main/java/ARCHITECTURE_LEDGER.md`** — check off completed items, record any new cornerstone modules or invariants, and state the next step.
