@@ -48,6 +48,8 @@ import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.SessionManagerListener
+import com.local.recipebook.data.schema.MirroredTimerSnapshot
+import com.local.recipebook.data.schema.SessionAlertRole
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -185,7 +187,12 @@ data class ConnectedKitchenState(
     val customPairingPrompt: String = "Hey Google, pair Bluetooth",
     // Smart Home / Outgoing Webhook
     val webhookUrl: String = "",
-    val lastWebhookResult: String = "Not configured"
+    val lastWebhookResult: String = "Not configured",
+    // Step 32C: Per-Device Alert Routing & Household ("Family") Timers
+    val alertRole: SessionAlertRole = SessionAlertRole.THIS_DEVICE,
+    val remoteTimers: List<MirroredTimerSnapshot> = emptyList(),
+    val followedRemoteTimerKeys: Set<String> = emptySet(),
+    val followAllRemoteTimers: Boolean = false
 )
 
 class KitchenDeviceHub(context: Context) {
@@ -581,7 +588,12 @@ class KitchenDeviceHub(context: Context) {
             lastCloudTtsResult = if (savedCloudEndpoint.isBlank()) "Not configured" else "Ready",
             customPairingPrompt = savedPrompt,
             webhookUrl = savedWebhook,
-            lastWebhookResult = if (savedWebhook.isBlank()) "Not configured" else "Ready"
+            lastWebhookResult = if (savedWebhook.isBlank()) "Not configured" else "Ready",
+            alertRole = runCatching {
+                SessionAlertRole.valueOf(prefs.getString("session_alert_role", SessionAlertRole.THIS_DEVICE.name).orEmpty())
+            }.getOrDefault(SessionAlertRole.THIS_DEVICE),
+            followedRemoteTimerKeys = prefs.getStringSet("followed_remote_timer_keys", emptySet())?.toSet().orEmpty(),
+            followAllRemoteTimers = prefs.getBoolean("follow_all_remote_timers", false)
         )
     }
 
@@ -1838,6 +1850,36 @@ class KitchenDeviceHub(context: Context) {
     fun setVoiceBroadcastEnabled(enabled: Boolean) {
         prefs.edit().putBoolean("voice_broadcast_enabled", enabled).apply()
         _state.update { it.copy(voiceBroadcastEnabled = enabled) }
+    }
+
+    fun setSessionAlertRole(role: SessionAlertRole) {
+        prefs.edit().putString("session_alert_role", role.name).apply()
+        _state.update { it.copy(alertRole = role) }
+    }
+
+    fun updateRemoteTimers(timers: List<MirroredTimerSnapshot>) {
+        _state.update { it.copy(remoteTimers = timers) }
+    }
+
+    fun toggleFollowRemoteTimer(timerKey: String) {
+        _state.update { cur ->
+            val next = cur.followedRemoteTimerKeys.toMutableSet()
+            if (!next.add(timerKey)) next.remove(timerKey)
+            prefs.edit().putStringSet("followed_remote_timer_keys", next).apply()
+            cur.copy(followedRemoteTimerKeys = next)
+        }
+    }
+
+    fun setFollowAllRemoteTimers(followAll: Boolean) {
+        prefs.edit().putBoolean("follow_all_remote_timers", followAll).apply()
+        _state.update { it.copy(followAllRemoteTimers = followAll) }
+    }
+
+    fun shouldAlertForRemoteTimer(timerKey: String): Boolean {
+        val cfg = _state.value
+        return cfg.alertRole == SessionAlertRole.ALL_DEVICES ||
+            cfg.followAllRemoteTimers ||
+            timerKey in cfg.followedRemoteTimerKeys
     }
 
     private fun announceTimerFinished(timer: ActiveKitchenTimer) {
