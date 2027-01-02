@@ -47,7 +47,7 @@ Every cornerstone `.kt` file begins with this structured block:
   - Unified Branding & Global Visual Feel (`BrandSkin.kt`, `ThemeTokens.kt`, `OverlayChromeConfig`);
   - Plain-Language Zero-Jargon UI;
   - **Single Modal Style (Fixed, Scrollable Dialog Only)**;
-  - **Rule 3B.7 (`SigilOmniField`):** Single-line input with left sigil selector dropdown, prominent filled inline `+` button, removable applied chips, and floating live-suggestion hint cloud.
+  - **Rule 3B.7 (`SigilOmniField`):** Single-line input with left sigil lock dropdown (`All` by default so typing matches all sigils; picking a sigil locks it for that entry only and auto-clears on hint selection, commit, or text clear), prominent filled inline `+` button, removable applied chips, and floating live-suggestion hint cloud.
   - **Rule 3B.8 — Global Pullout Blade Menu (`GlobalPulloutActionTab`):**
     1. **Always-on-top availability:** Renders at the `AppNavigation` root `Box` so overlays (`KitchenDevicesSheet`, `CookingUtilityDrawer`, `MealPlanSheet`, `BrandSettingsSheet`, and future `BrandedOverlayFrame` sheets) never trap, cover, or disable it.
     2. **Single-chrome parity:** Uses `OverlayChromeConfig` / `LocalOverlayChrome` and `LocalThemeTokens` (`surface`, `accent`, `timerActive`)—never hardcoded colors or radii.

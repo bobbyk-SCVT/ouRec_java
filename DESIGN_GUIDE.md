@@ -31,7 +31,7 @@ This guide defines the visual feel, layout geometry, and interaction rules for `
 ## 4. Inputs & Search (Rule 3B.7)
 - **Standard omni-input:** Use `SigilOmniField` for tag, ingredient, equipment, collection, and meal filtering/entry.
   - Strictly **1 line** when idle with zero vertical layout jump from suggestions.
-  - Left sigil selector dropdown with plain-English labels (`#` Tag, `$` Ingredient, `%` Equipment, `&` Collection, `@` Meal, plus optional `[Home]` / `{Author}` wrappers).
+  - Left sigil lock dropdown with plain-English labels (`All types` by default so typing matches everything; picking `#` Tag, `$` Ingredient, `%` Equipment, `&` Collection, `@` Meal, or `[Home]` / `{Author}` locks that sigil for a single entry and auto-resets on selection, commit, or clear).
   - Prominent inline `+` button, removable applied chips, and a floating live-suggestion hint cloud.
 
 ---

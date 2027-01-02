@@ -1,7 +1,7 @@
 /*
  * ARCH CONTRACT — SigilOmniField
  * Role: Compact single-line reusable tag/sigil omni-input with left sigil selector dropdown, prominent inline + add button, removable applied chips, and floating live-suggestion hint cloud.
- * Owns: Input buffer state, active sigil selector menu, floating hint cloud visibility, and comma/Done commit handling.
+ * Owns: Input buffer state, optional single-entry sigil lock (auto-clears on select/commit/clear to match all sigils), floating hint cloud visibility, and comma/Done commit handling.
  * Does NOT own: Persistence, recipe/meal mutation, or filter evaluation math (LibraryFilterEngine).
  * Depends on: ui.shared.LocalOverlayChrome, ui.shared.OverlayChrome, core.theme.LocalThemeTokens
  * Invariant: Always pair sigils with plain-English labels in the selector menu; keep layout strictly 1 line when idle with zero vertical layout jump from suggestions.
@@ -88,7 +88,8 @@ fun SigilOmniField(
     } else null
 
     var query by remember { mutableStateOf("") }
-    var selectedPrefix by remember(defaultPrefix) { mutableStateOf(defaultPrefix) }
+    // null = unlocked (matches all sigils). Selecting a sigil locks it for this entry only.
+    var lockedSigil by remember { mutableStateOf<String?>(null) }
     var showSigilMenu by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
     var dismissCloudManually by remember { mutableStateOf(false) }
@@ -96,25 +97,26 @@ fun SigilOmniField(
     val prefixes = remember(sigils) { sigils.map { it.prefix } }
     val appliedKeys = remember(appliedItems) { appliedItems.map { it.key }.toSet() }
 
-    val parsedInput = remember(query, selectedPrefix, prefixes) {
+    val parsedInput = remember(query, lockedSigil, prefixes) {
         val rawChunk = query.substringAfterLast(",").trim()
-        val detectedPrefix = prefixes.firstOrNull { rawChunk.startsWith(it) } ?: selectedPrefix
-        val needle = if (rawChunk.isNotEmpty() && prefixes.any { rawChunk.startsWith(it) }) {
-            rawChunk.drop(1).trim()
+        val typedPrefix = prefixes.firstOrNull { rawChunk.startsWith(it) }
+        val effectivePrefix = typedPrefix ?: lockedSigil
+        val needle = if (typedPrefix != null) {
+            rawChunk.removePrefix(typedPrefix).trim()
         } else {
             rawChunk
         }
-        detectedPrefix to needle
+        effectivePrefix to needle
     }
 
-    val (lockedPrefix, needle) = parsedInput
+    val (activePrefixFilter, needle) = parsedInput
     val lowerNeedle = needle.lowercase()
 
     fun commitChunk(raw: String) {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return
         val matchedPrefix = prefixes.firstOrNull { trimmed.startsWith(it) }
-        val prefix = matchedPrefix ?: selectedPrefix
+        val prefix = matchedPrefix ?: lockedSigil ?: defaultPrefix
         val rawValue = if (matchedPrefix != null) trimmed.removePrefix(matchedPrefix).trim() else trimmed
         val normalizedValue = if (prefix == "#") rawValue.lowercase() else rawValue
         if (normalizedValue.isEmpty()) return
@@ -132,13 +134,14 @@ fun SigilOmniField(
     fun commitQueryBuffer() {
         query.split(",").forEach { commitChunk(it) }
         query = ""
+        lockedSigil = null
         dismissCloudManually = true
     }
 
-    val matchingHints = remember(catalogItems, appliedKeys, lockedPrefix, lowerNeedle, prefixes) {
+    val matchingHints = remember(catalogItems, appliedKeys, activePrefixFilter, lowerNeedle) {
         catalogItems
             .filter { it.key !in appliedKeys }
-            .filter { it.prefix == lockedPrefix }
+            .filter { activePrefixFilter == null || it.prefix == activePrefixFilter }
             .filter { lowerNeedle.isEmpty() || it.value.lowercase().contains(lowerNeedle) }
             .take(16)
     }
@@ -199,8 +202,10 @@ fun SigilOmniField(
                         val parts = updated.split(",")
                         parts.dropLast(1).forEach { commitChunk(it) }
                         query = parts.last()
+                        lockedSigil = null
                     } else {
                         query = updated
+                        if (updated.isEmpty()) lockedSigil = null
                     }
                 },
                 placeholder = {
@@ -225,10 +230,10 @@ fun SigilOmniField(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = lockedPrefix,
-                                color = tint,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
+                                text = activePrefixFilter ?: "All",
+                                color = if (activePrefixFilter != null) tint else tokens.textSecondary,
+                                fontSize = if (activePrefixFilter != null) 14.sp else 12.sp,
+                                fontWeight = if (activePrefixFilter != null) FontWeight.Bold else FontWeight.Medium
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ArrowDropDown,
@@ -242,8 +247,36 @@ fun SigilOmniField(
                             onDismissRequest = { showSigilMenu = false },
                             containerColor = tokens.surfaceElevated
                         ) {
+                            if (sigils.size > 1) {
+                                val allActive = lockedSigil == null
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = "All types",
+                                            color = if (allActive) tint else tokens.textPrimary,
+                                            fontWeight = if (allActive) FontWeight.SemiBold else FontWeight.Normal,
+                                            fontSize = 13.sp
+                                        )
+                                    },
+                                    trailingIcon = if (allActive) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = tint,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    onClick = {
+                                        lockedSigil = null
+                                        showSigilMenu = false
+                                        dismissCloudManually = false
+                                    }
+                                )
+                            }
                             sigils.forEach { sigil ->
-                                val isActive = sigil.prefix == selectedPrefix
+                                val isActive = sigil.prefix == lockedSigil
                                 DropdownMenuItem(
                                     text = {
                                         Row(
@@ -275,7 +308,7 @@ fun SigilOmniField(
                                         }
                                     } else null,
                                     onClick = {
-                                        selectedPrefix = sigil.prefix
+                                        lockedSigil = if (lockedSigil == sigil.prefix) null else sigil.prefix
                                         showSigilMenu = false
                                         dismissCloudManually = false
                                     }
@@ -292,7 +325,10 @@ fun SigilOmniField(
                     ) {
                         if (query.isNotEmpty()) {
                             IconButton(
-                                onClick = { query = "" },
+                                onClick = {
+                                    query = ""
+                                    lockedSigil = null
+                                },
                                 modifier = Modifier.size(30.dp)
                             ) {
                                 Icon(
@@ -357,6 +393,7 @@ fun SigilOmniField(
                             modifier = Modifier.clickable {
                                 onAddItem(hint)
                                 query = ""
+                                lockedSigil = null
                             },
                             shape = RoundedCornerShape(pillRadius),
                             color = tokens.surface,
