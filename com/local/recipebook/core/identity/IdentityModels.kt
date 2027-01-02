@@ -123,7 +123,9 @@ data class LocalUserProfile(
     val displayName: String = "",
     val handle: String = "",
     val household: String = "",
-    val avatarColorHex: String? = null
+    val avatarColorHex: String? = null,
+    val houseSigilId: String = "home",
+    val userSigilId: String? = null
 ) {
     val effectiveHousehold: String
         get() = household.trim().ifBlank { handle.trim().removePrefix("@") }

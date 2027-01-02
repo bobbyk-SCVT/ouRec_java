@@ -45,7 +45,9 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
             displayName = prefs.getString(KEY_DISPLAY_NAME, "").orEmpty(),
             handle = legacyHandle,
             household = savedHousehold,
-            avatarColorHex = prefs.getString(KEY_AVATAR_COLOR, null)?.takeIf { it.isNotBlank() }
+            avatarColorHex = prefs.getString(KEY_AVATAR_COLOR, null)?.takeIf { it.isNotBlank() },
+            houseSigilId = prefs.getString(KEY_HOUSE_SIGIL, "home")?.takeIf { it.isNotBlank() } ?: "home",
+            userSigilId = prefs.getString(KEY_USER_SIGIL, null)?.takeIf { it.isNotBlank() }
         )
     }
 
@@ -56,6 +58,8 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
             .putString(KEY_HOUSEHOLD, cleanHousehold)
             .putString(KEY_HANDLE, profile.handle.trim())
             .putString(KEY_AVATAR_COLOR, profile.avatarColorHex?.trim()?.takeIf { it.isNotBlank() })
+            .putString(KEY_HOUSE_SIGIL, profile.houseSigilId.trim().ifBlank { "home" })
+            .putString(KEY_USER_SIGIL, profile.userSigilId?.trim()?.takeIf { it.isNotBlank() })
             .apply()
     }
 
@@ -66,5 +70,7 @@ class PrefsInstallIdentityStore(context: Context) : InstallIdentityStore {
         private const val KEY_HANDLE = "profile_handle"
         private const val KEY_HOUSEHOLD = "profile_household"
         private const val KEY_AVATAR_COLOR = "profile_avatar_color"
+        private const val KEY_HOUSE_SIGIL = "profile_house_sigil"
+        private const val KEY_USER_SIGIL = "profile_user_sigil"
     }
 }
