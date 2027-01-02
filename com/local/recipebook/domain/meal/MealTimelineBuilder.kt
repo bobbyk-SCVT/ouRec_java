@@ -1,3 +1,11 @@
+/*
+ * ARCH CONTRACT — MealTimelineBuilder
+ * Role: Pure chronological multi-cook timeline scheduler with active/passive split, brigade roles, and station bottleneck detection.
+ * Owns: Deterministic MealTimelineStep generation, BrigadeRole label formatting, batch baking rounds, and StationBottleneck checks.
+ * Does NOT own: UI rendering (MealCookingScreen) or live session sync (LocalSessionServer).
+ * Depends on: data.schema.MealSlot, data.schema.MealTimelineStep, data.schema.ProcedureStep, data.schema.Recipe, domain.math.EquipmentConverter
+ * Invariant: Keep assignedCook numeric (1..N) and step IDs deterministic so completedStepIds and timers persist across restarts.
+ */
 package com.local.recipebook.domain.meal
 
 import com.local.recipebook.data.schema.MealSlot
@@ -6,6 +14,44 @@ import com.local.recipebook.data.schema.ProcedureStep
 import com.local.recipebook.data.schema.Recipe
 import com.local.recipebook.domain.math.EquipmentConverter
 import kotlin.math.ceil
+
+
+enum class BrigadeRole(val defaultLabel: String, val shortLabel: String) {
+    CHEF("Chef", "Chef"),
+    SOUS("Sous Chef", "Sous"),
+    PREP("Prep", "Prep"),
+    EXPEDITER("Expediter", "Expo");
+
+    companion object {
+        val presets: List<String> = listOf("Chef", "Sous", "Prep", "Baker", "Grill", "Drinks")
+
+        fun forLane(laneNumber: Int, totalCooks: Int): BrigadeRole = when {
+            totalCooks <= 1 -> CHEF
+            laneNumber <= 1 -> CHEF
+            laneNumber == 2 -> SOUS
+            laneNumber == 3 -> PREP
+            else -> EXPEDITER
+        }
+
+        fun formatCookBadge(
+            laneNumber: Int,
+            totalCooks: Int,
+            authorName: String = "",
+            preferredRole: String = ""
+        ): String {
+            val cleanName = authorName.trim()
+            if (totalCooks <= 1) return cleanName
+            val role = preferredRole.trim().ifBlank { forLane(laneNumber, totalCooks).shortLabel }
+            return if (cleanName.isNotBlank()) "$role $cleanName" else role
+        }
+    }
+}
+
+data class StationBottleneck(
+    val station: String,
+    val detail: String,
+    val recipeTitles: List<String>
+)
 
 object MealTimelineBuilder {
 
@@ -242,5 +288,41 @@ object MealTimelineBuilder {
         if (!isBatchBakedRecipe(recipe)) return false
         val text = "${title.lowercase()} ${instruction.lowercase()}"
         return text.contains("bake") || text.contains("oven") || text.contains("sheet") || text.contains("tray")
+    }
+
+    /**
+     * Flags shared station bottlenecks (e.g., two courses needing the oven at different temperatures).
+     */
+    fun detectBottlenecks(
+        slots: List<MealSlot>,
+        recipesById: Map<String, Recipe>
+    ): List<StationBottleneck> {
+        val tempRegex = Regex("""\b(\d{3})\s*°?\s*([FCfc])\b""")
+        val ovenTempsToRecipes = mutableMapOf<String, MutableList<String>>()
+        slots.forEach { slot ->
+            val rec = recipesById[slot.recipeId] ?: return@forEach
+            val ovenText = buildString {
+                rec.equipment.filter { it.pairableRole in setOf("oven", "convection", "dutch_oven_roast") }
+                    .forEach { append(it.name).append(' ').append(it.specNote).append(' ') }
+                rec.steps.filter { EquipmentConverter.isPreheatOrPrepStep(it) || it.title.contains("bake", ignoreCase = true) }
+                    .forEach { append(it.title).append(' ').append(it.instruction).append(' ') }
+            }
+            val temp = tempRegex.find(ovenText)?.let { "${it.groupValues[1]}°${it.groupValues[2].uppercase()}" }
+            if (temp != null) {
+                ovenTempsToRecipes.getOrPut(temp) { mutableListOf() }.add(rec.title)
+            }
+        }
+        val bottlenecks = mutableListOf<StationBottleneck>()
+        if (ovenTempsToRecipes.size > 1) {
+            val summary = ovenTempsToRecipes.entries.joinToString(" vs ") { "${it.key} (${it.value.first()})" }
+            bottlenecks.add(
+                StationBottleneck(
+                    station = "Oven Temp Conflict",
+                    detail = summary,
+                    recipeTitles = ovenTempsToRecipes.values.flatten().distinct()
+                )
+            )
+        }
+        return bottlenecks
     }
 }
