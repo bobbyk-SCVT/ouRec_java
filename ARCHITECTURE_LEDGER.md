@@ -133,7 +133,7 @@ Every cornerstone `.kt` file begins with this structured block:
 - [ ] **NEXT STEP — Step 31B — Rule 3F Integration & Design-Guide Catch-Up Audit (Run Before 32D / 33):**
   1. **[x] Register Missing Cornerstones (Section 2):** Registered `OriginEmblem.kt`, `ActiveSessionMirror.kt`, `LocalSessionServer.kt`, and `IngredientTextSanitizer.kt` in Section 2 (all carry `ARCH CONTRACT` headers).
   2. **Wire `OriginEmblemBadge` & Active-Fork Stacking (Rule 3B.11):**
-     - [x] Added `houseSigilId`, `userSigilId`, and `forkCount` params + quiet `OriginEmblemBadge` rendering to `BrandedPosterCard.kt`.
+     - [x] Wired `houseSigilId` & `userSigilId` from `PrefsInstallIdentityStore` into all 3 `BrandedPosterCard(...)` calls in `BooksShelfView.kt` (quiet stacked `OriginEmblemBadge` now live on Home shelves).
      - [x] Wired slim `houseSigilId` / `userSigilId` `OriginSigilCatalog` pickers + live stacked `OriginEmblemBadge` preview into `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile`).
      - [x] Wired **Include guests** toggle chip (`includeGuestRecipes`) cleanly side-by-side with `Favorites only` in `ShelfConfigDialog.kt`.
      - Collapse forks sharing a lineage root (`forkedFromBaseId ?: baseId ?: id`) to **one active card** in `BooksShelfView.kt` using `loadActiveForkByLineage()` / `setActiveForkForLineage(...)`, with back-burnered siblings 1 tap away inside `CookingScreen.kt`.

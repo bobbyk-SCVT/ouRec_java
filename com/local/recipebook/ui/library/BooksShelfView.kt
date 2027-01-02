@@ -66,6 +66,7 @@ import com.local.recipebook.data.storage.CoverArtConfig
 import com.local.recipebook.data.storage.ShelfDisplayMode
 import com.local.recipebook.data.storage.SmartShelf
 import com.local.recipebook.domain.devices.ActiveKitchenTimer
+import com.local.recipebook.core.identity.PrefsInstallIdentityStore
 import com.local.recipebook.ui.shared.BrandedPosterCard
 import com.local.recipebook.ui.shared.CategoryPosterCard
 import com.local.recipebook.ui.shared.MealPosterCard
@@ -310,6 +311,8 @@ internal fun LazyListScope.booksShelfViewItems(
 
         item(key = "shelf_search_results") {
             val tokens = LocalThemeTokens.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val localProfile = remember(context) { PrefsInstallIdentityStore(context).loadUserProfile() }
             val rowState = rememberLazyListState()
             val flingBehavior = rememberBoostedFlingBehavior()
             val isRowScrolling = rowState.isScrollInProgress
@@ -461,6 +464,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                     rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                     hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
                                     isHomeOnly = !recipe.shareWithGuests,
+                                    houseSigilId = localProfile.houseSigilId,
+                                    userSigilId = localProfile.userSigilId,
                                     focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                     textBoost = textBoost,
                                     modifier = Modifier
@@ -847,6 +852,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                             rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                             hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
                                     isHomeOnly = !recipe.shareWithGuests,
+                                    houseSigilId = localProfile.houseSigilId,
+                                    userSigilId = localProfile.userSigilId,
                                             focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                             textBoost = rowTextBoost,
                                             modifier = Modifier
@@ -1040,6 +1047,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                                             rating = if (layers.ratingsEnabled) recipe.rating else 0,
                                                             hasActiveTimer = timersByRecipeId[recipe.id].orEmpty().isNotEmpty(),
                                     isHomeOnly = !recipe.shareWithGuests,
+                                    houseSigilId = localProfile.houseSigilId,
+                                    userSigilId = localProfile.userSigilId,
                                                             focusAlpha = cardFocusScore(expandedRowState, itemKey, isPreviewSelected),
                                                             textBoost = expandedTextBoost,
                                                             modifier = Modifier
