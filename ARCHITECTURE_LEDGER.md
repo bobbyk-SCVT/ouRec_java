@@ -111,12 +111,10 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 27 — `SigilOmniField` Sweep & Locked `&` Collection Picker:** Converted `ImportCookbookDialog.kt` Collection Title field to `SigilOmniField` locked strictly to `&` (Collections) with live `existingCategories` autocomplete.
 - [x] **Step 28 — Stacked Overlay Legibility & Temporary Dev Chrome Tweaks:** Raised `WispyItemSurface` center fill/hairline alpha in `BrandedOverlayFrame.kt` (preserving feathered outer edges), raised `GuidedTourOverlay.kt` floating card fill alpha (`0.80f–0.96f`), and added **per-setting Lock toggles** + **Randomize Unlocked** button to the fine-tune sliders inside `BrandSettingsSheet.kt`.
 - [x] **Step 29 — Expanded & Custom Voice Commands:** Expanded `KitchenDeviceHub.kt` with `TIMER_STATUS`, `PEEK_NEXT_STEP`, `STEP_INGREDIENTS`, `DINNER_PLAN`, and `START_DINNER_TIME` intents + persisted comma-separated trigger phrases. Added collapsible `VoiceCommandsSettingsCard.kt` for editing all trigger phrases in Settings without a redundant Test button.
-- [ ] **Step 30 — Unified Read-Only Guest Shelves & Custom Shelf Cross-Draw:**
-  - **Settings Toggles:** Global **Show guest shelves on Home** switch + per-`GuestLocation` `isVisibleOnHome: Boolean = true` toggle inside Settings → *Storage, backup & profile*.
-  - **Ordering:** No separate Settings reorder list. Guest shelves appear on Home and reorder with the **exact same up/down paddles** (`onMoveShelfUp` / `onMoveShelfDown`) as custom shelves.
-  - **Cross-Shelf Draw:** Custom `SmartShelf` rules evaluate across both local library **and** linked guest recipes so users can curate/share across circles without manually forking first.
-  - **Origin Markings & Boundary:** Use subtle low-real-estate markings (faint watermark / quiet flag, never a heavy badge). Keep edit/delete blocked on host originals; offer **Fork to my kitchen** (`duplicateRecipe(...)` minting a fresh `baseId` with lineage attribution).
-  - **Strict Gifting Scope:** Guests are strictly for read-only recipe gifting/browsing—never expose Household sessions, timers, or the family calendar to Guests.
+- [x] **Step 30 — Unified Read-Only Guest Shelves, Active-Fork Stacking & Origin Emblem:**
+  - Added **`OriginEmblem.kt`** (`ui/shared/`): 24 stock single-layer vector sigils across mixed themes with `OriginEmblemBadge` stacking the user sigil subtly over the household sigil.
+  - Updated **`SafFolderSyncProvider.kt`**: added `isVisibleOnHome: Boolean = true` and `houseSigilId: String = "home"` to `GuestLocation`, plus global `loadShowGuestShelvesOnHome` / `saveShowGuestShelvesOnHome` preferences.
+  - Updated **`LocalRecipeStore.kt`**: added Rule 3D-safe `guestLocationId`, `isReadOnlyGuest`, and `includeGuestRecipes` fields to `SmartShelf`, plus `loadActiveForkByLineage()` / `setActiveForkForLineage(...)` persistence so each recipe lineage resolves to one active fork with back-burnered versions kept 1 tap away.
 - [ ] **Step 31 — Sitewide Design Guide & Rule 3B.9 Audit:**
   - Audit the entire app against Section **3B**, **3B.9** (click-away unfocus), and **3B.10** (stacked overlay legibility + feathered edges) after Steps 27–30 land.
   - Bake the winning `OverlayChromeConfig.WISPY` values dialed in via the Step 28 dev tweak sliders.

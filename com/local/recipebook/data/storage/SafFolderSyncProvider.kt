@@ -35,7 +35,9 @@ data class GuestLocation(
     val label: String,
     val treeUri: String,
     val lastSyncEpochMs: Long = 0L,
-    val recipeCount: Int = 0
+    val recipeCount: Int = 0,
+    val isVisibleOnHome: Boolean = true,
+    val houseSigilId: String = "home"
 )
 
 class SafFolderSyncProvider(
@@ -218,6 +220,7 @@ class SafFolderSyncProvider(
         private const val PREF_LAST_SYNC_EPOCH = "remote_sync_last_epoch"
         private const val PREF_DELETED_TOMBSTONES = "remote_sync_deleted_tombstones"
         private const val PREF_GUEST_LOCATIONS = "remote_sync_guest_locations"
+        private const val PREF_SHOW_GUEST_SHELVES = "remote_sync_show_guest_shelves_on_home"
 
         private val guestJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -244,6 +247,16 @@ class SafFolderSyncProvider(
             val updated = loadGuestLocations(context).filterNot { it.id == id }
             saveGuestLocations(context, updated)
             return updated
+        }
+
+        fun loadShowGuestShelvesOnHome(context: Context): Boolean {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            return prefs.getBoolean(PREF_SHOW_GUEST_SHELVES, true)
+        }
+
+        fun saveShowGuestShelvesOnHome(context: Context, show: Boolean) {
+            val prefs = context.getSharedPreferences("recipe_book_prefs", Context.MODE_PRIVATE)
+            prefs.edit().putBoolean(PREF_SHOW_GUEST_SHELVES, show).apply()
         }
 
         fun loadDeletedTombstones(context: Context): Map<String, Long> {

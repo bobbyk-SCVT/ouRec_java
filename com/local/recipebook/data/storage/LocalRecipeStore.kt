@@ -138,7 +138,10 @@ data class SmartShelf(
     val coverImagePath: String? = null,
     val pinnedRecipeIds: Set<String> = emptySet(),
     val pinnedMealIds: Set<String> = emptySet(),
-    val pinnedCollectionTitles: Set<String> = emptySet()
+    val pinnedCollectionTitles: Set<String> = emptySet(),
+    val guestLocationId: String? = null,
+    val isReadOnlyGuest: Boolean = false,
+    val includeGuestRecipes: Boolean = false
 )
 
 @Serializable
@@ -346,6 +349,21 @@ class LocalRecipeStore(context: Context) {
         val updated = loadSmartShelves().filterNot { it.id == shelfId }
         saveSmartShelves(updated)
         return updated
+    }
+
+    // --- Active Fork Selection per Lineage (Rule 3D-safe) ---
+
+    fun loadActiveForkByLineage(): Map<String, String> {
+        val raw = prefs.getString("active_fork_by_lineage", null) ?: return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, String>>(raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    fun setActiveForkForLineage(lineageRootId: String, recipeId: String) {
+        val updated = loadActiveForkByLineage().toMutableMap()
+        updated[lineageRootId] = recipeId
+        prefs.edit().putString("active_fork_by_lineage", json.encodeToString(updated)).apply()
     }
 
     fun loadWeeklyMealPlan(): Map<String, List<String>> {
