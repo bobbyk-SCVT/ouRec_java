@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val searchAndTokensTour = TourManifest(
     id = TourRegistry.SEARCH_TOKENS_TOUR_ID,
-    version = 1,
+    version = 2,
     kind = TourKind.ONBOARDING,
     title = "Search & Rule Tokens",
     summary = "Learn the prefix shortcuts (#, $, %, &, @) that power both search and smart shelves.",
@@ -18,7 +18,7 @@ val searchAndTokensTour = TourManifest(
             id = "tok_intro",
             targetId = null,
             title = "One language everywhere",
-            body = "The exact same prefix shortcuts work in the top search bar and inside every smart shelf's Live Rules and Exclude fields.",
+            body = "Typing matches everything by default (All). Tap the left dropdown to lock a single type for one entry—picking a hint, committing, or clearing automatically resets it back to All.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

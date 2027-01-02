@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val sideRailTour = TourManifest(
     id = TourRegistry.SIDE_RAIL_TOUR_ID,
-    version = 3,
+    version = 4,
     kind = TourKind.ONBOARDING,
     title = "The Side Rail & Layers",
     summary = "A guided look at every tool tucked into the floating right-edge rail.",
@@ -21,7 +21,7 @@ val sideRailTour = TourManifest(
             id = "rail_intro",
             targetId = null,
             title = "Your floating kitchen rail",
-            body = "The narrow tab on the right edge stays out of your way while you browse, but opens into your main toolkit for customizing the app, planning meals, and importing recipes.",
+            body = "The narrow tab on the right edge stays out of your way while you browse. The + button stays right on top for quick recipe adds, and the chevron opens your full toolkit.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
@@ -78,7 +78,7 @@ val sideRailTour = TourManifest(
             id = "rail_import",
             targetId = TourTargetId.RAIL_IMPORT_ICON,
             title = "Add & Import (+)",
-            body = "Start a blank recipe, paste a web link, scan a cookbook page, or bring in a shared recipe bundle.",
+            body = "Always visible right above the chevron—tap + anytime to start a blank recipe, paste a web link, scan a cookbook page, or bring in a shared bundle.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

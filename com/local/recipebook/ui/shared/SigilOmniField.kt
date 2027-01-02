@@ -66,7 +66,7 @@ data class SigilSuggestionItem(
 fun SigilOmniField(
     label: String? = null,
     accentColor: Color? = null,
-    placeholder: String = "Search or add...",
+    placeholder: String = "Search or tap # $ & @ to filter…",
     helperText: String? = null,
     sigils: List<SigilOption>,
     appliedItems: List<SigilSuggestionItem>,
