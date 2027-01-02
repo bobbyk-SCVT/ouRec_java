@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.local.recipebook.core.identity.PrefsInstallIdentityStore
+import com.local.recipebook.domain.meal.BrigadeRole
 import com.local.recipebook.core.source.SyncPolicy
 import com.local.recipebook.core.modal.TourTargetId
 import com.local.recipebook.core.theme.LocalThemeTokens
@@ -263,6 +264,42 @@ fun StorageSyncSettingsCard(
                                 modifier = Modifier.height(28.dp)
                             )
                         }
+                    }
+                }
+
+                Text(
+                    text = "Preferred kitchen role (multi-cook)",
+                    color = tokens.textSecondary,
+                    fontSize = 10.5.sp
+                )
+                androidx.compose.foundation.lazy.LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    item {
+                        FilterChip(
+                            selected = profile.preferredRole.isBlank(),
+                            onClick = {
+                                val next = profile.copy(preferredRole = "")
+                                profile = next
+                                identityStore.saveUserProfile(next)
+                            },
+                            label = { Text("Auto", fontSize = 10.5.sp) },
+                            modifier = Modifier.height(28.dp)
+                        )
+                    }
+                    items(BrigadeRole.presets.size) { idx ->
+                        val role = BrigadeRole.presets[idx]
+                        FilterChip(
+                            selected = profile.preferredRole.equals(role, ignoreCase = true),
+                            onClick = {
+                                val next = profile.copy(preferredRole = role)
+                                profile = next
+                                identityStore.saveUserProfile(next)
+                            },
+                            label = { Text(role, fontSize = 10.5.sp) },
+                            modifier = Modifier.height(28.dp)
+                        )
                     }
                 }
 

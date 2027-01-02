@@ -56,6 +56,8 @@ import com.local.recipebook.domain.devices.KitchenDeviceHub
 import com.local.recipebook.domain.devices.KitchenVoiceCommand
 import com.local.recipebook.domain.ingest.IngredientLineParser
 import com.local.recipebook.domain.math.IngredientDensity
+import com.local.recipebook.core.identity.PrefsInstallIdentityStore
+import com.local.recipebook.domain.meal.BrigadeRole
 import com.local.recipebook.domain.meal.MealTimelineBuilder
 import com.local.recipebook.domain.nutrition.MealNutritionAggregator
 import java.time.LocalTime
@@ -159,15 +161,26 @@ fun MealCookingScreen(
         deviceState.timers.values.count { it.recipeId == meal.id && it.isRunning }
     }
 
-    val timelineSteps = remember(meal, recipesById) {
-        if (meal.timelineSteps.isNotEmpty()) {
+    val identityStore = remember(context) { PrefsInstallIdentityStore(context) }
+    val localProfile = remember(identityStore) { identityStore.loadUserProfile() }
+    var activeCookCount by remember(meal.id, meal.cookCount) {
+        mutableIntStateOf(meal.cookCount.coerceIn(1, 4))
+    }
+    var myLaneOnly by remember(meal.id) { mutableStateOf(false) }
+
+    val bottlenecks = remember(meal.slots, recipesById) {
+        MealTimelineBuilder.detectBottlenecks(meal.slots, recipesById)
+    }
+
+    val timelineSteps = remember(meal, recipesById, activeCookCount) {
+        if (meal.timelineSteps.isNotEmpty() && activeCookCount == meal.cookCount) {
             meal.timelineSteps.sortedByDescending { it.offsetMinutesBeforeServe }
         } else {
             MealTimelineBuilder.buildFromSlots(
                 slots = meal.slots,
                 recipesById = recipesById,
                 targetServings = meal.targetServings,
-                cookCount = meal.cookCount
+                cookCount = activeCookCount
             )
         }
     }
@@ -381,7 +394,7 @@ fun MealCookingScreen(
                                 if (completedStepIds.isNotEmpty()) {
                                     add("${completedStepIds.size}/${timelineSteps.size} done")
                                 }
-                                if (meal.cookCount > 1) add("${meal.cookCount} cooks")
+                                if (activeCookCount > 1) add("$activeCookCount cooks")
                                 if (totalWindowMinutes > 0) add("~${totalWindowMinutes}m total")
                                 if (nutritionEnabled && nutritionTotals.calories > 0) {
                                     add("${nutritionTotals.calories} kcal")
@@ -490,6 +503,64 @@ fun MealCookingScreen(
                         fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
+                }
+            }
+
+            // Step 33B: Live Cook Count toggle (1 -> 2 -> 3+), Full Timeline / My Lane filter & Station Bottlenecks
+            item(key = "brigade_controls") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(1 to "Solo", 2 to "2 Cooks", 3 to "3+ Cooks").forEach { (count, label) ->
+                            FilterChip(
+                                selected = activeCookCount == count,
+                                onClick = {
+                                    activeCookCount = count
+                                    if (count <= 1) myLaneOnly = false
+                                },
+                                label = { Text(label, fontSize = 11.sp) },
+                                modifier = Modifier.height(28.dp)
+                            )
+                        }
+                        if (activeCookCount > 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                            FilterChip(
+                                selected = myLaneOnly,
+                                onClick = { myLaneOnly = !myLaneOnly },
+                                label = { Text(if (myLaneOnly) "My Lane" else "Full Timeline", fontSize = 11.sp) },
+                                modifier = Modifier.height(28.dp)
+                            )
+                        }
+                    }
+
+                    if (bottlenecks.isNotEmpty()) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            color = tokens.surfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(0.85.dp, tokens.timerActive.copy(alpha = 0.55f))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                bottlenecks.forEach { b ->
+                                    Text(
+                                        text = "${b.station}: ${b.detail}",
+                                        color = tokens.timerActive,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -678,6 +749,10 @@ fun MealCookingScreen(
                 if (selectedDishKey != null && swatchKey != selectedDishKey) {
                     return@itemsIndexed
                 }
+                // Filter to lead cook lane when My Lane is active
+                if (activeCookCount > 1 && myLaneOnly && step.assignedCook != 1) {
+                    return@itemsIndexed
+                }
 
                 val isCompleted = step.id in completedStepIds
                 val toggleComplete = {
@@ -739,7 +814,15 @@ fun MealCookingScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val roundLabel = if (step.totalRounds > 1) " • ${step.totalRounds} rounds" else ""
-                            val cookLabel = if (meal.cookCount > 1) " • Cook ${step.assignedCook}" else ""
+                            val cookLabel = if (activeCookCount > 1) {
+                                val badge = BrigadeRole.formatCookBadge(
+                                    laneNumber = step.assignedCook,
+                                    totalCooks = activeCookCount,
+                                    authorName = if (step.assignedCook == 1) localProfile.displayName else "",
+                                    preferredRole = if (step.assignedCook == 1) localProfile.preferredRole else ""
+                                )
+                                " • $badge"
+                            } else "" 
                             Text(
                                 text = "$timeLabel • ${linkedRecipe?.title ?: step.courseRef?.label ?: "Course"}$cookLabel$roundLabel",
                                 color = swatchColor,
