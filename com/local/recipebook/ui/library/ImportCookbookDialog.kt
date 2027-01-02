@@ -4,7 +4,7 @@
  * Owns: Dialog expand/collapse state, book title, and batch tag/collection/meal staging via SigilOmniField.
  * Does NOT own: Queue execution (BookScanQueueRunner) or omni-input UI (SigilOmniField).
  * Depends on: ui.shared.SigilOmniField, core.theme.LocalThemeTokens
- * Invariant: Reuse SigilOmniField for Apply-to-all batch tagging; zero duplicate suggestion-row logic.
+ * Invariant: Reuse SigilOmniField for both locked & Collection Title selection and Apply-to-all batch tagging; zero duplicate suggestion-row logic.
  */
 package com.local.recipebook.ui.library
 
@@ -180,13 +180,25 @@ fun ImportCookbookDialog(
                     .animateContentSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // 1. Title
-                OutlinedTextField(
-                    value = bookTitle,
-                    onValueChange = onBookTitleChange,
-                    label = { Text("Cookbook / Collection Title") },
-                    placeholder = { Text("e.g. Grandma's Binder") },
-                    singleLine = true,
+                // 1. Collection Title (locked to & Collections SigilOmniField)
+                SigilOmniField(
+                    label = "Cookbook / Collection Title",
+                    placeholder = "e.g. Grandma's Binder",
+                    sigils = listOf(SigilOption(prefix = "&", label = "Collection")),
+                    defaultPrefix = "&",
+                    appliedItems = if (bookTitle.isNotBlank()) {
+                        listOf(SigilSuggestionItem(prefix = "&", value = bookTitle.trim()))
+                    } else emptyList(),
+                    catalogItems = remember(existingCategories) {
+                        existingCategories.map { SigilSuggestionItem(prefix = "&", value = it) }
+                    },
+                    allowCreate = true,
+                    onAddItem = { item ->
+                        onBookTitleChange(item.value.trim().removePrefix("&").trim())
+                    },
+                    onRemoveItem = {
+                        onBookTitleChange("")
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
 
