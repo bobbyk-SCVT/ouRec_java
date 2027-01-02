@@ -64,6 +64,8 @@ import com.local.recipebook.domain.math.UnitSystem
 import com.local.recipebook.domain.subs.IngredientSwap
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 
 private val COOKING_NOTE_STATUS_ORDER = listOf("note", "tip", "amendment", "important", "caution")
 
@@ -178,6 +180,18 @@ fun CookingScreen(
         else allRecipes.filter { other ->
             other.id != recipe.id && recipe.id in other.relatedRecipeIds && recipe.id !in recipe.relatedRecipeIds
         }
+    }
+    val lineageRootId = remember(recipe.id, recipe.provenance) {
+        com.local.recipebook.ui.library.recipeLineageRootId(recipe)
+    }
+    val siblingForks = remember(recipe.id, lineageRootId, allRecipes) {
+        if (allRecipes.isEmpty()) emptyList()
+        else allRecipes.filter { other ->
+            other.id != recipe.id && com.local.recipebook.ui.library.recipeLineageRootId(other) == lineageRootId
+        }
+    }
+    var activeForkId by remember(lineageRootId) {
+        mutableStateOf(localStore.loadActiveForkByLineage()[lineageRootId] ?: recipe.id)
     }
 
     val sourceRole = remember(recipe) { EquipmentConverter.detectSourceRole(recipe) }
@@ -476,6 +490,64 @@ fun CookingScreen(
             }
 
             item(key = "meta_section") {
+                if (siblingForks.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Versions:",
+                            color = tokens.textSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            item {
+                                val isActive = activeForkId == recipe.id
+                                FilterChip(
+                                    selected = isActive,
+                                    onClick = {
+                                        localStore.setActiveForkForLineage(lineageRootId, recipe.id)
+                                        activeForkId = recipe.id
+                                    },
+                                    label = {
+                                        Text(
+                                            text = if (isActive) "This (Active)" else "Set Active",
+                                            fontSize = 10.5.sp
+                                        )
+                                    },
+                                    modifier = Modifier.height(28.dp)
+                                )
+                            }
+                            items(siblingForks, key = { "fork_${it.id}" }) { sib ->
+                                val isActive = activeForkId == sib.id
+                                FilterChip(
+                                    selected = isActive,
+                                    onClick = {
+                                        localStore.setActiveForkForLineage(lineageRootId, sib.id)
+                                        activeForkId = sib.id
+                                        onSelectRelatedRecipe(sib)
+                                    },
+                                    label = {
+                                        val author = sib.lastEditedBy?.takeIf { it.isNotBlank() }
+                                        Text(
+                                            text = if (author != null) "${sib.title} • {$author}" else sib.title,
+                                            fontSize = 10.5.sp,
+                                            maxLines = 1
+                                        )
+                                    },
+                                    modifier = Modifier.height(28.dp)
+                                )
+                            }
+                        }
+                    }
+                }
                 CookingMetaSection(
                     recipe = recipe,
                     layers = layers,
