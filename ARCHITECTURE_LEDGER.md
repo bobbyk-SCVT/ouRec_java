@@ -71,6 +71,10 @@ Every cornerstone `.kt` file begins with this structured block:
   2. **New Feature = New Tour Evaluation:** When a major new user-facing workflow ships, add a `TourManifest` in `core/tour/tours/` and register it in `TourRegistry.allManifests`.
   3. **Verify `TourTargetId` Integrity:** Never rename or remove a `Modifier.tourTarget(...)` anchor without updating every tour referencing it.
   4. **Sandbox Safety:** All tours run against `TempSandboxLibrarySource` (`SANDBOX_NO_EGRESS`) so walkthroughs never mutate real user data.
+- **3F (Architectural Integration & Main-Component Wiring):**
+  1. **No orphaned building blocks:** Whenever a large new feature, schema, or addon lands, it must be wired into the **main app seams** (`AppNavigation.kt`, `GlobalPulloutActionTab`, `BrandSettingsSheet.kt`, `BooksScreen.kt`, `BooksShelfView.kt`, `CookingScreen.kt`, `KitchenDevicesSheet.kt`, etc.)—never left standalone with only a Section 4 check-off.
+  2. **Register new cornerstones:** Add every new cornerstone module/service to **Section 2 (Cornerstone Registry)** alongside its `ARCH CONTRACT` header.
+  3. **Update `DESIGN_GUIDE.md`:** Document any new reusable UI primitive, status indicator, or interaction pattern in `DESIGN_GUIDE.md` in the same patch.
 
 ---
 
@@ -122,6 +126,11 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 31 — Sitewide Design Guide & Rule 3B.9 / 3B.10 / 3B.11 Lock-In:**
   - Added **`DESIGN_GUIDE.md`** alongside `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` in `app/src/main/java/` as the single visual & interaction reference (Wispy chrome, Cover-Flow geometry, `BrandedOverlayFrame` 4-edge dismissal, `SigilOmniField`, `GlobalPulloutActionTab`, Rule 3B.9 click-away unfocus, Rule 3B.10 stacked overlay legibility, and Rule 3B.11 stacked origin emblem & active-fork cards).
   - Added **Rule 3B.11** to Section 3B of `ARCHITECTURE_LEDGER.md`.
+- **Unwired Pieces Audit (Queued for Wiring):**
+  - `OriginEmblemBadge` (`ui/shared/OriginEmblem.kt`) — wired in `StorageSyncSettingsCard.kt`, still awaiting wiring on `BrandedPosterCard.kt` & `BooksShelfView.kt` (plus `houseSigilId` / `userSigilId` pickers).
+  - `SmartShelf.includeGuestRecipes`, `loadActiveForkByLineage()`, `setActiveForkForLineage(...)` (`LocalRecipeStore.kt`) — still awaiting UI toggles in `FilterBottomSheet.kt` / `ShelfConfigDialog.kt` and fork-stack collapse in `BooksShelfView.kt` / `CookingScreen.kt`.
+  - `LocalSessionServer` (`domain/devices/LocalSessionServer.kt`) & `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` — ready, awaiting debounced lifecycle wiring in `AppNavigation.kt` / `CookingScreen.kt` (plus quiet **Solo / Synced / Live** indicator & *"Jump to [Device]?"* banner).
+  - `KitchenDeviceHub` Step 32C state (`alertRole`, `remoteTimers`, `followedRemoteTimerKeys`, `followAllRemoteTimers`) — ready, awaiting compact UI controls in `KitchenDevicesSheet.kt`.
 - [ ] **Step 32 — Household Session Mirror, Peer Awareness, Alert Routing, Family Timers & Shared Calendar (Home-Only):**
   - **[x] 32A — `ActiveSessionMirror` & SAF Session Dropbox:** Added `ActiveSessionMirror.kt` (`data/schema/`) with `SessionSyncMode` (`SOLO`, `SYNCED`, `LIVE_PEER`), `SessionAlertRole`, and `MirroredTimerSnapshot`. Added `pushSessionMirror(...)` and household-gated `pullHouseholdSessionMirrors(...)` to `SafFolderSyncProvider.kt` using `sessions/session-<installId>.json` (isolated from backups/`history/` and never shared with Guests).
   - **[x] 32B — Local LAN Live Mirror (`LocalSessionServer`):** Added `LocalSessionServer.kt` (`domain/devices/`) reusing the `LocalChimeServer` LAN-only HTTP server pattern (`GET`/`POST /session`) with timestamped Last-Write-Wins merging, `syncMode` (`SOLO`, `SYNCED`, `LIVE_PEER`), and `peerMirrors` StateFlow.
