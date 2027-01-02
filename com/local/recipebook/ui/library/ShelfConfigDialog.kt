@@ -100,6 +100,7 @@ fun ShelfConfigDialog(
     }
     var excludeQuery by remember(existingShelf?.id) { mutableStateOf(existingShelf?.excludeQuery ?: "") }
     var favoritesOnly by remember(existingShelf?.id) { mutableStateOf(existingShelf?.favoritesOnly ?: false) }
+    var includeGuestRecipes by remember(existingShelf?.id) { mutableStateOf(existingShelf?.includeGuestRecipes ?: false) }
     var sortOrder by remember(existingShelf?.id) {
         mutableStateOf(existingShelf?.sortOrder ?: SmartShelfSortOrder.TITLE_ASC)
     }
@@ -365,6 +366,11 @@ fun ShelfConfigDialog(
                             contentDescription = null,
                             modifier = Modifier.size(16.dp)
                         )
+                FilterChip(
+                    selected = includeGuestRecipes,
+                    onClick = { includeGuestRecipes = !includeGuestRecipes },
+                    label = { Text("Include guests", fontSize = 11.5.sp) }
+                )
                     },
                     label = { Text("Favorites only", fontSize = 12.sp) }
                 )
@@ -405,6 +411,7 @@ fun ShelfConfigDialog(
                                 includeQuery = includeQuery.trim(),
                                 excludeQuery = excludeQuery.trim(),
                                 favoritesOnly = favoritesOnly,
+                                includeGuestRecipes = includeGuestRecipes,
                                 sortOrder = sortOrder,
                                 pinnedCollectionTitles = pinnedCollectionTitles,
                                 pinnedMealIds = pinnedMealIds,
