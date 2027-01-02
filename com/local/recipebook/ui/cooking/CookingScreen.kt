@@ -63,6 +63,8 @@ import com.local.recipebook.domain.math.ServingScaler
 import com.local.recipebook.domain.math.UnitSystem
 import com.local.recipebook.domain.subs.IngredientSwap
 import kotlinx.coroutines.launch
+import com.local.recipebook.data.schema.ActiveSessionMirror
+import com.local.recipebook.data.schema.SessionSyncMode
 import java.time.LocalDate
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -125,7 +127,10 @@ fun CookingScreen(
     onOpenDevices: () -> Unit = {},
     onOpenMealPlanner: () -> Unit = {},
     onOpenLayers: () -> Unit,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    sessionSyncMode: SessionSyncMode = SessionSyncMode.SOLO,
+    peerMirrors: List<ActiveSessionMirror> = emptyList(),
+    onJumpToPeerSession: (ActiveSessionMirror) -> Unit = {}
 ) {
     val tokens = LocalThemeTokens.current
     val context = LocalContext.current
@@ -433,7 +438,16 @@ fun CookingScreen(
                                     add("${displayRecipe.nutrition.caloriesPerServing} kcal")
                                 }
                             }.joinToString(" • ")
-                            if (meta.isNotEmpty()) Text(meta, color = tokens.textSecondary, fontSize = 11.sp)
+                            val syncLabel = when (sessionSyncMode) {
+                                SessionSyncMode.LIVE_PEER -> "Live • ${peerMirrors.size + 1} devices"
+                                SessionSyncMode.SYNCED -> {
+                                    val peerName = peerMirrors.firstOrNull()?.deviceLabel?.takeIf { it.isNotBlank() }
+                                    if (peerName != null) "Synced • $peerName" else "Synced"
+                                }
+                                SessionSyncMode.SOLO -> "Solo"
+                            }
+                            val combinedMeta = if (meta.isNotEmpty()) "$meta • $syncLabel" else syncLabel
+                            Text(combinedMeta, color = tokens.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (displayRecipe.steps.size > 1) {
@@ -469,6 +483,44 @@ fun CookingScreen(
                         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(qrErrorMsg!!, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp, modifier = Modifier.weight(1f))
                             TextButton(onClick = { qrErrorMsg = null }) { Text("Dismiss") }
+                        }
+                    }
+                }
+            }
+
+            val jumpPeer = peerMirrors.firstOrNull { peer ->
+                !peer.activeRecipeId.isNullOrBlank() && peer.activeRecipeId != recipe.id
+            }
+            if (jumpPeer != null) {
+                item(key = "peer_session_banner") {
+                    val peerWho = jumpPeer.authorName.ifBlank { jumpPeer.deviceLabel }.ifBlank { "Kitchen device" }
+                    val peerTitle = jumpPeer.activeRecipeTitle.ifBlank { "another recipe" }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        color = tokens.surfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(0.85.dp, tokens.accent.copy(alpha = 0.45f))
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Jump to $peerWho's session? ($peerTitle)",
+                                color = tokens.textPrimary,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { onJumpToPeerSession(jumpPeer) },
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                modifier = Modifier.height(28.dp)
+                            ) {
+                                Text("Jump", color = tokens.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

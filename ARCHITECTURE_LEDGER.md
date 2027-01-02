@@ -137,9 +137,9 @@ Every cornerstone `.kt` file begins with this structured block:
      - [x] Wired slim `houseSigilId` / `userSigilId` `OriginSigilCatalog` pickers + live stacked `OriginEmblemBadge` preview into `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile`).
      - [x] Wired **Include guests** toggle chip (`includeGuestRecipes`) cleanly side-by-side with `Favorites only` in `ShelfConfigDialog.kt`.
      - [x] Collapsed forks to **one active card** with `forkCount` in `BooksShelfView.kt` and added the 1-tap sibling-fork **`Versions:`** switcher inside `CookingScreen.kt` (`setActiveForkForLineage`).
-  3. **Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
-     - Hook `LocalSessionServer` and debounced (3–5s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt` / `CookingScreen.kt`.
-     - Add the quiet **Solo / Synced • [Device] / Live • N devices** status indicator and *"Jump to [Device]'s session?"* banner.
+  3. **[x] Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
+     - [x] Hooked `LocalSessionServer` lifecycle + debounced (4s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt`.
+     - [x] Added the quiet **Solo / Synced • [Device] / Live • N devices** status indicator and *"Jump to [Device]'s session?"* banner into `CookingScreen.kt`.
   4. **[x] Wire Alert Routing & Kitchen Timers UI (Step 32C):** Wired `SessionAlertRole` (`This device` / `Conductor` / `All devices`) selector and dimmed-by-default **Kitchen timers (household)** strip (with `Follow all` / `Mute all` and per-timer bell toggle) into `KitchenDevicesSheet.kt`.
   5. **Past-Patch `DESIGN_GUIDE.md` & Rule 3B.9 / 3B.10 / 3E Sweep:**
      - Check every screen touched in Steps 26–32C against `DESIGN_GUIDE.md` (single-chrome parity, `BrandedOverlayFrame` 4-edge dismissal, Rule 3B.9 click-away unfocus, Rule 3B.10 higher inner fill alpha).

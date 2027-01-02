@@ -71,6 +71,14 @@ import com.local.recipebook.ui.tour.GuidedTourOverlay
 import com.local.recipebook.ui.tour.LocalTourAnchors
 import com.local.recipebook.ui.tour.rememberTourAnchorRegistry
 import com.local.recipebook.ui.tour.tourTarget
+import android.os.Build
+import com.local.recipebook.core.identity.PrefsInstallIdentityStore
+import com.local.recipebook.data.schema.ActiveSessionMirror
+import com.local.recipebook.data.schema.MirroredTimerSnapshot
+import com.local.recipebook.data.schema.SessionSyncMode
+import com.local.recipebook.data.storage.SafFolderSyncProvider
+import com.local.recipebook.domain.devices.LocalSessionServer
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -205,6 +213,80 @@ fun AppNavigation(appState: RecipeBookAppState) {
     var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
 
     val localStore = remember(context) { LocalRecipeStore(context) }
+    val identityStore = remember(context) { PrefsInstallIdentityStore(context) }
+    val sessionServer = remember(context) { LocalSessionServer(context) }
+    val sessionSyncMode by sessionServer.syncMode.collectAsState()
+    val lanPeerMirrors by sessionServer.peerMirrors.collectAsState()
+    var safPeerMirrors by remember { mutableStateOf<List<ActiveSessionMirror>>(emptyList()) }
+    val allPeerMirrors = remember(lanPeerMirrors, safPeerMirrors) {
+        (lanPeerMirrors.values + safPeerMirrors)
+            .groupBy { it.deviceInstallId }
+            .mapValues { (_, list) -> list.maxByOrNull { it.updatedAtEpochMs }!! }
+            .values
+            .sortedByDescending { it.updatedAtEpochMs }
+    }
+
+    DisposableEffect(sessionServer) {
+        sessionServer.ensureStartedAndGetUrl()
+        onDispose { sessionServer.stop() }
+    }
+
+    // Build and push debounced (4s) ActiveSessionMirror to LAN server + Household SAF sessions/ folder
+    val activeRecipeNow = appState.activeRecipe
+    val activeMealNow = appState.activeMeal
+    val activeSessionNow = (activeRecipeNow?.id ?: activeMealNow?.id)?.let { appState.activeSessions[it] }
+    LaunchedEffect(
+        activeRecipeNow?.id,
+        activeMealNow?.id,
+        activeSessionNow?.currentStepIndex,
+        activeSessionNow?.completedStepIds,
+        deviceState.timers
+    ) {
+        val profile = identityStore.loadUserProfile()
+        val mirror = ActiveSessionMirror(
+            deviceInstallId = profile.installId,
+            deviceLabel = Build.MODEL.orEmpty().ifBlank { "Kitchen Device" },
+            household = profile.effectiveHousehold,
+            authorName = profile.displayName.trim(),
+            activeRecipeId = activeRecipeNow?.id ?: activeMealNow?.id,
+            activeRecipeTitle = activeRecipeNow?.title ?: activeMealNow?.name.orEmpty(),
+            isMeal = activeMealNow != null,
+            currentStepNumber = (activeSessionNow?.currentStepIndex ?: 0) + 1,
+            completedStepIds = activeSessionNow?.completedStepIds.orEmpty(),
+            activeTimers = deviceState.timers.values.map { t ->
+                MirroredTimerSnapshot(
+                    key = t.key,
+                    label = t.label,
+                    totalSeconds = t.totalSeconds,
+                    remainingSeconds = t.remainingSeconds,
+                    isRunning = t.isRunning,
+                    isFinished = t.isFinished,
+                    endTimeMillis = t.endTimeMillis,
+                    ownerName = profile.displayName.trim()
+                )
+            },
+            updatedAtEpochMs = System.currentTimeMillis()
+        )
+        sessionServer.updateLocalMirror(mirror)
+        delay(4_000L)
+        val savedUri = SafFolderSyncProvider.loadSavedTreeUri(context)
+        val household = profile.effectiveHousehold
+        if (savedUri != null && household.isNotBlank()) {
+            val provider = SafFolderSyncProvider(context, savedUri)
+            if (mirror.activeRecipeId != null || mirror.activeTimers.isNotEmpty()) {
+                provider.pushSessionMirror(mirror)
+            }
+            provider.pullHouseholdSessionMirrors(profile.installId, household)
+                .onSuccess { peers ->
+                    safPeerMirrors = peers
+                    if (peers.isNotEmpty() && sessionServer.syncMode.value == SessionSyncMode.SOLO) {
+                        sessionServer.setSyncMode(SessionSyncMode.SYNCED)
+                    }
+                    val remoteTimers = peers.flatMap { it.activeTimers }
+                    appState.deviceHub.updateRemoteTimers(remoteTimers)
+                }
+        }
+    }
     var showGlobalUtilityDrawer by remember { mutableStateOf(false) }
     var railExpanded by rememberSaveable { mutableStateOf(false) }
     var devicesInitialTab by remember { mutableIntStateOf(0) }
@@ -440,7 +522,24 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 },
                                 onOpenLayers = { closeAllRailOverlays(); appState.showLayersSheet = true },
                                 onOpenSettings = appState::closeActiveCookingScreen,
-                                onSaveNotes = appState::updateRecipeNotes
+                                onSaveNotes = appState::updateRecipeNotes,
+                                sessionSyncMode = sessionSyncMode,
+                                peerMirrors = allPeerMirrors,
+                                onJumpToPeerSession = { peer ->
+                                    val targetId = peer.activeRecipeId ?: return@CookingScreen
+                                    if (peer.isMeal) {
+                                        appState.meals.firstOrNull { it.id == targetId }?.let {
+                                            appState.activeRecipe = null
+                                            appState.activeMealReadyTime = null
+                                            appState.activeMeal = it
+                                        }
+                                    } else {
+                                        appState.recipes.firstOrNull { it.id == targetId }?.let {
+                                            appState.activeMeal = null
+                                            appState.activeRecipe = it
+                                        }
+                                    }
+                                }
                             )
                         }
 
