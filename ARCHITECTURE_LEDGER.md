@@ -126,11 +126,21 @@ Every cornerstone `.kt` file begins with this structured block:
 - [x] **Step 31 — Sitewide Design Guide & Rule 3B.9 / 3B.10 / 3B.11 Lock-In:**
   - Added **`DESIGN_GUIDE.md`** alongside `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` in `app/src/main/java/` as the single visual & interaction reference (Wispy chrome, Cover-Flow geometry, `BrandedOverlayFrame` 4-edge dismissal, `SigilOmniField`, `GlobalPulloutActionTab`, Rule 3B.9 click-away unfocus, Rule 3B.10 stacked overlay legibility, and Rule 3B.11 stacked origin emblem & active-fork cards).
   - Added **Rule 3B.11** to Section 3B of `ARCHITECTURE_LEDGER.md`.
-- **Unwired Pieces Audit (Queued for Wiring):**
-  - `OriginEmblemBadge` (`ui/shared/OriginEmblem.kt`) — wired in `StorageSyncSettingsCard.kt`, still awaiting wiring on `BrandedPosterCard.kt` & `BooksShelfView.kt` (plus `houseSigilId` / `userSigilId` pickers).
-  - `SmartShelf.includeGuestRecipes`, `loadActiveForkByLineage()`, `setActiveForkForLineage(...)` (`LocalRecipeStore.kt`) — still awaiting UI toggles in `FilterBottomSheet.kt` / `ShelfConfigDialog.kt` and fork-stack collapse in `BooksShelfView.kt` / `CookingScreen.kt`.
-  - `LocalSessionServer` (`domain/devices/LocalSessionServer.kt`) & `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` — ready, awaiting debounced lifecycle wiring in `AppNavigation.kt` / `CookingScreen.kt` (plus quiet **Solo / Synced / Live** indicator & *"Jump to [Device]?"* banner).
-  - `KitchenDeviceHub` Step 32C state (`alertRole`, `remoteTimers`, `followedRemoteTimerKeys`, `followAllRemoteTimers`) — ready, awaiting compact UI controls in `KitchenDevicesSheet.kt`.
+- [ ] **NEXT STEP — Step 31B — Rule 3F Integration & Design-Guide Catch-Up Audit (Run Before 32D / 33):**
+  1. **Register Missing Cornerstones (Section 2):** Add `OriginEmblem.kt`, `ActiveSessionMirror.kt`, `LocalSessionServer.kt`, and `IngredientTextSanitizer.kt` to Section 2 (Cornerstone Registry) once wired, confirming each carries a complete `ARCH CONTRACT` header.
+  2. **Wire `OriginEmblemBadge` & Active-Fork Stacking (Rule 3B.11):**
+     - Pass `houseSigilId` / `userSigilId` and render quiet `OriginEmblemBadge` marks on `BrandedPosterCard.kt` & `BooksShelfView.kt`.
+     - Add slim `houseSigilId` / `userSigilId` pickers inside `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile` / `GuestLocation`).
+     - Wire **Include guest recipes** toggles into `FilterBottomSheet.kt` and `ShelfConfigDialog.kt`, keeping the main Home search bar uncluttered.
+     - Collapse forks sharing a lineage root (`forkedFromBaseId ?: baseId ?: id`) to **one active card** in `BooksShelfView.kt` using `loadActiveForkByLineage()` / `setActiveForkForLineage(...)`, with back-burnered siblings 1 tap away inside `CookingScreen.kt`.
+  3. **Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
+     - Hook `LocalSessionServer` and debounced (3–5s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt` / `CookingScreen.kt`.
+     - Add the quiet **Solo / Synced • [Device] / Live • N devices** status indicator and *"Jump to [Device]'s session?"* banner.
+  4. **Wire Alert Routing & Kitchen Timers UI (Step 32C):**
+     - Add compact `SessionAlertRole` (`This device` / `Conductor` / `All`) selector and dimmed-by-default **Kitchen Timers** strip (1-tap bell to undim/follow) inside `KitchenDevicesSheet.kt`.
+  5. **Past-Patch `DESIGN_GUIDE.md` & Rule 3B.9 / 3B.10 / 3E Sweep:**
+     - Check every screen touched in Steps 26–32C against `DESIGN_GUIDE.md` (single-chrome parity, `BrandedOverlayFrame` 4-edge dismissal, Rule 3B.9 click-away unfocus, Rule 3B.10 higher inner fill alpha).
+     - Update affected `TourManifest` copy/targets (`BackupSyncTour`, `SideRailTour`, `SoundBasicTour`) and bump `manifest.version` per **Section 3E** once the new UI lands.
 - [ ] **Step 32 — Household Session Mirror, Peer Awareness, Alert Routing, Family Timers & Shared Calendar (Home-Only):**
   - **[x] 32A — `ActiveSessionMirror` & SAF Session Dropbox:** Added `ActiveSessionMirror.kt` (`data/schema/`) with `SessionSyncMode` (`SOLO`, `SYNCED`, `LIVE_PEER`), `SessionAlertRole`, and `MirroredTimerSnapshot`. Added `pushSessionMirror(...)` and household-gated `pullHouseholdSessionMirrors(...)` to `SafFolderSyncProvider.kt` using `sessions/session-<installId>.json` (isolated from backups/`history/` and never shared with Guests).
   - **[x] 32B — Local LAN Live Mirror (`LocalSessionServer`):** Added `LocalSessionServer.kt` (`domain/devices/`) reusing the `LocalChimeServer` LAN-only HTTP server pattern (`GET`/`POST /session`) with timestamped Last-Write-Wins merging, `syncMode` (`SOLO`, `SYNCED`, `LIVE_PEER`), and `peerMirrors` StateFlow.
