@@ -1,29 +1,41 @@
 /*
+ * ARCH CONTRACT — BrandedOverlayFrame
+ * Role: Unified wispy overlay shell providing 4-edge click-away dismissal, swipe-down drag handle, and branded chrome.
+ * Owns: Screening veil, horizontal/vertical gutter margins (capped at 0.88f height), drag-to-dismiss handle, hairlines, and watermark.
+ * Does NOT own: Inner overlay content or unsaved-draft discard confirmation logic (caller's onDismiss handles guards).
+ * Depends on: core.branding.BrandSkin, core.branding.OverlayChromeConfig, core.theme.LocalThemeTokens
+ * Invariant: Always leave clickable outer veil margins on all 4 sides and never exceed 0.88f heightFraction so users are never trapped.
+ */
+/*
  * FILE MAP
  * - LocalOverlayChrome: CompositionLocal backed by BrandSkin.overlayChrome
  * - OverlayChrome: default fallback constants kept so existing call sites continue to compile cleanly
- * - BrandedOverlayFrame: washed-out screening veil + 4-edge feathered canvas + fading hairlines + watermark
+ * - BrandedOverlayFrame: washed-out screening veil + 4-edge click-away canvas + swipe-down handle + fading hairlines + watermark
  * - WispyItemSurface: borderless gradient-fade card for items inside overlays
  * - WispyHairlineDivider / WispyPrimaryButton / WispyGhostButton: shared wispy primitives (linked to cornerRadiusDp)
  */
 package com.local.recipebook.ui.shared
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +71,7 @@ fun BrandedOverlayFrame(
     brand: BrandSkin,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    heightFraction: Float = 1f,
+    heightFraction: Float = 0.88f,
     watermarkText: String? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -68,6 +80,14 @@ fun BrandedOverlayFrame(
     val mark = (watermarkText ?: brand.accentPrefix.take(2)).ifBlank { "oR" }
     val hairlineColor = tokens.accent.copy(alpha = chrome.hairlineBorderAlpha.coerceIn(0f, 1f))
     val surfaceCenter = (chrome.itemFillAlpha * 0.85f).coerceIn(0f, 1f)
+    val safeHeightFraction = heightFraction.coerceIn(0.35f, 0.88f)
+
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val animatedOffsetY by animateFloatAsState(
+        targetValue = dragOffsetY,
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+        label = "overlay_drag_offset"
+    )
 
     Box(
         modifier = Modifier
@@ -84,7 +104,9 @@ fun BrandedOverlayFrame(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .fillMaxHeight(heightFraction)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .fillMaxHeight(safeHeightFraction)
+                .graphicsLayer { translationY = animatedOffsetY }
                 .background(
                     Brush.horizontalGradient(
                         colorStops = arrayOf(
@@ -143,7 +165,50 @@ fun BrandedOverlayFrame(
                 )
             }
 
-            content()
+            // Inner content area with safe top clearance for the swipe-down handle
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = 18.dp)
+            ) {
+                content()
+            }
+
+            // Quiet top swipe-down-to-dismiss handle (does not interfere with inner scrolling)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth(0.5f)
+                    .height(22.dp)
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures(
+                            onDragEnd = {
+                                if (dragOffsetY > 110f) {
+                                    dragOffsetY = 0f
+                                    onDismiss()
+                                } else {
+                                    dragOffsetY = 0f
+                                }
+                            },
+                            onDragCancel = { dragOffsetY = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                val next = dragOffsetY + dragAmount
+                                dragOffsetY = if (next > 0f) next else 0f
+                            }
+                        )
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(38.dp)
+                        .height(4.dp)
+                        .background(
+                            color = tokens.textSecondary.copy(alpha = 0.38f),
+                            shape = CircleShape
+                        )
+                )
+            }
         }
     }
 }

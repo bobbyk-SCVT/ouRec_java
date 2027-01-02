@@ -708,7 +708,7 @@ fun BooksScreen(
             availableCategories.forEach { add(SigilSuggestionItem(FilterSigil.CATEGORY.prefix, it)) }
             availableLibraryTags.forEach { add(SigilSuggestionItem(FilterSigil.TAG.prefix, it)) }
             recipes.flatMap { it.ingredients }
-                .map { it.name.trim().lowercase() }
+                .map { com.local.recipebook.core.format.IngredientTextSanitizer.clean(it.name) }
                 .filter { it.length >= 2 }
                 .distinct()
                 .sorted()
@@ -922,14 +922,14 @@ fun BooksScreen(
                     onOpenMode = { activeBulkMode = it },
                     onToggleFavoriteAll = {
                         val anyFav = selectedRecipeIds.any { recipesById[it]?.isFavorite == false } ||
-                                selectedMealIds.any { id -> meals.firstOrNull { it.id == id }?.isFavorite == false }
+                            selectedMealIds.any { id -> meals.firstOrNull { it.id == id }?.isFavorite == false }
                         onBulkSetFavorite(selectedRecipeIds, selectedMealIds, anyFav)
                     },
                     anyGuestVisible = recipes.any { it.id in selectedRecipeIds && it.shareWithGuests } ||
-                            meals.any { it.id in selectedMealIds && it.shareWithGuests },
+                        meals.any { it.id in selectedMealIds && it.shareWithGuests },
                     onToggleShareWithGuestsAll = {
                         val anyShared = recipes.any { it.id in selectedRecipeIds && it.shareWithGuests } ||
-                                meals.any { it.id in selectedMealIds && it.shareWithGuests }
+                            meals.any { it.id in selectedMealIds && it.shareWithGuests }
                         onBulkSetShareWithGuests(selectedRecipeIds, selectedMealIds, !anyShared)
                     },
                     onExportSelected = {
