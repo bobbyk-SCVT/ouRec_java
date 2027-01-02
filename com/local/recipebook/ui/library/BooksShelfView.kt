@@ -313,6 +313,7 @@ internal fun LazyListScope.booksShelfViewItems(
             val tokens = LocalThemeTokens.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val localProfile = remember(context) { PrefsInstallIdentityStore(context).loadUserProfile() }
+    val activeForkByLineage = remember(context) { com.local.recipebook.data.storage.LocalRecipeStore(context).loadActiveForkByLineage() }
             val rowState = rememberLazyListState()
             val flingBehavior = rememberBoostedFlingBehavior()
             val isRowScrolling = rowState.isScrollInProgress
@@ -561,6 +562,9 @@ internal fun LazyListScope.booksShelfViewItems(
 
             item(key = "shelf_container_${shelf.id}") {
                 val tokens = LocalThemeTokens.current
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val localProfile = remember(context) { PrefsInstallIdentityStore(context).loadUserProfile() }
+    val activeForkByLineage = remember(context) { com.local.recipebook.data.storage.LocalRecipeStore(context).loadActiveForkByLineage() }
                 val rowState = rememberLazyListState()
                 val flingBehavior = rememberBoostedFlingBehavior()
                 val isRowScrolling = rowState.isScrollInProgress
@@ -1137,4 +1141,31 @@ internal fun LazyListScope.booksShelfViewItems(
             )
         }
     }
+}
+
+internal fun recipeLineageRootId(recipe: Recipe): String =
+    recipe.provenance?.forkedFromBaseId?.takeIf { it.isNotBlank() }
+        ?: recipe.provenance?.baseId?.takeIf { it.isNotBlank() }
+        ?: recipe.id
+
+internal fun collapseRecipeForks(
+    recipes: List<Recipe>,
+    activeForkByLineage: Map<String, String>
+): List<Pair<Recipe, Int>> {
+    if (recipes.isEmpty()) return emptyList()
+    return recipes
+        .groupBy { recipeLineageRootId(it) }
+        .values
+        .map { group ->
+            if (group.size == 1) {
+                group.first() to 1
+            } else {
+                val rootId = recipeLineageRootId(group.first())
+                val preferredId = activeForkByLineage[rootId]
+                val active = group.firstOrNull { it.id == preferredId }
+                    ?: group.maxByOrNull { it.updatedAtEpochMs }
+                    ?: group.first()
+                active to group.size
+            }
+        }
 }
