@@ -20,6 +20,7 @@ import com.local.recipebook.core.source.SourceDescriptor
 import com.local.recipebook.core.source.SourceKind
 import com.local.recipebook.core.source.SyncPolicy
 import com.local.recipebook.core.source.WorkspaceStateSnapshot
+import com.local.recipebook.data.schema.ActiveSessionMirror
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -163,6 +164,56 @@ class SafFolderSyncProvider(
                 )
             }
         }
+
+    /**
+     * Writes THIS device's active cooking session into sessions/session-<installId>.json.
+     * Kept separate from library backups and rotating history/ snapshots so handoffs never bloat backups.
+     * NEVER called for Guest folders.
+     */
+    suspend fun pushSessionMirror(mirror: ActiveSessionMirror): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            require(root.canWrite()) { "Selected folder is not writable." }
+            val sessionsDir = root.findFile("sessions")?.takeIf { it.isDirectory }
+                ?: root.createDirectory("sessions")
+                ?: error("Could not create sessions/ folder.")
+            val safeId = mirror.deviceInstallId.ifBlank { "unknown" }
+                .replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val payload = json.encodeToString(mirror)
+            writeAtomicFile(sessionsDir, "session-$safeId.json", payload)
+        }
+    }
+
+    /**
+     * Pulls active cooking sessions from other devices in the SAME household (matching effectiveHousehold).
+     */
+    suspend fun pullHouseholdSessionMirrors(
+        localInstallId: String,
+        localHousehold: String
+    ): Result<List<ActiveSessionMirror>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val root = DocumentFile.fromTreeUri(context, treeUri)
+                ?: error("Could not access the selected folder.")
+            val sessionsDir = root.findFile("sessions")?.takeIf { it.isDirectory }
+                ?: return@runCatching emptyList()
+            val cleanLocalHome = localHousehold.trim().lowercase()
+            sessionsDir.listFiles()
+                .filter { it.isFile && it.name?.startsWith("session-") == true && it.name?.endsWith(".json") == true }
+                .mapNotNull { file ->
+                    runCatching {
+                        val raw = context.contentResolver.openInputStream(file.uri)?.bufferedReader()?.use { it.readText() }
+                            ?: return@runCatching null
+                        json.decodeFromString<ActiveSessionMirror>(raw)
+                    }.getOrNull()
+                }
+                .filter { mirror ->
+                    mirror.deviceInstallId != localInstallId &&
+                        mirror.household.trim().lowercase() == cleanLocalHome
+                }
+                .sortedByDescending { it.updatedAtEpochMs }
+        }
+    }
 
     override suspend fun listRemoteFiles(): Result<List<String>> = withContext(Dispatchers.IO) {
         runCatching {
