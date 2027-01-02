@@ -127,7 +127,12 @@ enum class KitchenVoiceCommand(val label: String) {
     READ_STEP("Read Step"),
     STOP_SPEECH("Stop Speaking"),
     START_TIMER("Start Timer"),
-    PAUSE_TIMER("Pause Timer")
+    PAUSE_TIMER("Pause Timer"),
+    TIMER_STATUS("Timer Status"),
+    PEEK_NEXT_STEP("Peek Next Step"),
+    STEP_INGREDIENTS("Step Ingredients"),
+    DINNER_PLAN("What's for Dinner"),
+    START_DINNER_TIME("When to Start Dinner")
 }
 
 data class ConnectedKitchenState(
@@ -153,6 +158,11 @@ data class ConnectedKitchenState(
     val cmdStopSpeech: String = "stop, quiet, hush",
     val cmdStartTimer: String = "start timer, resume timer",
     val cmdPauseTimer: String = "pause timer, stop timer",
+    val cmdTimerStatus: String = "timer status, how many timers, time left, check timer",
+    val cmdPeekNextStep: String = "next step peek, peek ahead, whats next, what's next",
+    val cmdStepIngredients: String = "ingredients, step ingredients, what ingredients",
+    val cmdDinnerPlan: String = "whats for dinner, what's for dinner, tonight's dinner",
+    val cmdStartDinnerTime: String = "when do i start dinner, start dinner time, when to start",
     // Optional Cloud AI TTS (OpenAI-compatible /v1/audio/speech)
     val cloudTtsEnabled: Boolean = false,
     val cloudTtsEndpoint: String = "",
@@ -558,6 +568,11 @@ class KitchenDeviceHub(context: Context) {
             cmdStopSpeech = prefs.getString("hf_cmd_stop", "stop, quiet, hush").orEmpty(),
             cmdStartTimer = prefs.getString("hf_cmd_start_timer", "start timer, resume timer").orEmpty(),
             cmdPauseTimer = prefs.getString("hf_cmd_pause_timer", "pause timer, stop timer").orEmpty(),
+            cmdTimerStatus = prefs.getString("hf_cmd_timer_status", "timer status, how many timers, time left, check timer").orEmpty(),
+            cmdPeekNextStep = prefs.getString("hf_cmd_peek_next", "next step peek, peek ahead, whats next, what's next").orEmpty(),
+            cmdStepIngredients = prefs.getString("hf_cmd_step_ing", "ingredients, step ingredients, what ingredients").orEmpty(),
+            cmdDinnerPlan = prefs.getString("hf_cmd_dinner_plan", "whats for dinner, what's for dinner, tonight's dinner").orEmpty(),
+            cmdStartDinnerTime = prefs.getString("hf_cmd_start_dinner", "when do i start dinner, start dinner time, when to start").orEmpty(),
             cloudTtsEnabled = prefs.getBoolean("cloud_tts_enabled", false),
             cloudTtsEndpoint = savedCloudEndpoint,
             cloudTtsApiKey = prefs.getString("cloud_tts_api_key", "").orEmpty().trim(),
@@ -616,7 +631,12 @@ class KitchenDeviceHub(context: Context) {
         readStep: String,
         stopSpeech: String,
         startTimer: String,
-        pauseTimer: String
+        pauseTimer: String,
+        timerStatus: String = _state.value.cmdTimerStatus,
+        peekNextStep: String = _state.value.cmdPeekNextStep,
+        stepIngredients: String = _state.value.cmdStepIngredients,
+        dinnerPlan: String = _state.value.cmdDinnerPlan,
+        startDinnerTime: String = _state.value.cmdStartDinnerTime
     ) {
         val cleanWake = wakeWord.trim().lowercase()
         prefs.edit()
@@ -627,6 +647,11 @@ class KitchenDeviceHub(context: Context) {
             .putString("hf_cmd_stop", stopSpeech.trim())
             .putString("hf_cmd_start_timer", startTimer.trim())
             .putString("hf_cmd_pause_timer", pauseTimer.trim())
+            .putString("hf_cmd_timer_status", timerStatus.trim())
+            .putString("hf_cmd_peek_next", peekNextStep.trim())
+            .putString("hf_cmd_step_ing", stepIngredients.trim())
+            .putString("hf_cmd_dinner_plan", dinnerPlan.trim())
+            .putString("hf_cmd_start_dinner", startDinnerTime.trim())
             .apply()
         _state.update {
             it.copy(
@@ -637,6 +662,11 @@ class KitchenDeviceHub(context: Context) {
                 cmdStopSpeech = stopSpeech.trim(),
                 cmdStartTimer = startTimer.trim(),
                 cmdPauseTimer = pauseTimer.trim(),
+                cmdTimerStatus = timerStatus.trim(),
+                cmdPeekNextStep = peekNextStep.trim(),
+                cmdStepIngredients = stepIngredients.trim(),
+                cmdDinnerPlan = dinnerPlan.trim(),
+                cmdStartDinnerTime = startDinnerTime.trim(),
                 lastCommandResult = "Commands saved"
             )
         }
@@ -831,6 +861,11 @@ class KitchenDeviceHub(context: Context) {
             matches(state.cmdReadStep) -> KitchenVoiceCommand.READ_STEP
             matches(state.cmdPauseTimer) -> KitchenVoiceCommand.PAUSE_TIMER
             matches(state.cmdStartTimer) -> KitchenVoiceCommand.START_TIMER
+            matches(state.cmdTimerStatus) -> KitchenVoiceCommand.TIMER_STATUS
+            matches(state.cmdPeekNextStep) -> KitchenVoiceCommand.PEEK_NEXT_STEP
+            matches(state.cmdStepIngredients) -> KitchenVoiceCommand.STEP_INGREDIENTS
+            matches(state.cmdStartDinnerTime) -> KitchenVoiceCommand.START_DINNER_TIME
+            matches(state.cmdDinnerPlan) -> KitchenVoiceCommand.DINNER_PLAN
             else -> null
         }
     }

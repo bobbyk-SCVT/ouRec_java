@@ -343,6 +343,50 @@ fun CookingScreen(
                         }
                     }
                 }
+                KitchenVoiceCommand.TIMER_STATUS -> {
+                    val activeTimers = deviceHub.state.value.timers.values.filter { it.isRunning }
+                    val msg = if (activeTimers.isEmpty()) {
+                        "No timers are currently running."
+                    } else {
+                        val summary = activeTimers.joinToString(", ") { t ->
+                            val m = t.remainingSeconds / 60
+                            val s = t.remainingSeconds % 60
+                            val timeStr = if (m > 0) "$m minutes and $s seconds" else "$s seconds"
+                            "${t.label} has $timeStr left"
+                        }
+                        "${activeTimers.size} timer${if (activeTimers.size == 1) "" else "s"} running: $summary."
+                    }
+                    deviceHub.broadcastMessage(msg, forceVoice = true)
+                }
+                KitchenVoiceCommand.PEEK_NEXT_STEP -> {
+                    val nextStep = displayRecipe.steps.firstOrNull { it.stepNumber == activeStep + 1 }
+                    if (nextStep != null) {
+                        val detail = nextStep.summary.ifBlank { nextStep.instruction }
+                        deviceHub.broadcastMessage("Up next, step ${nextStep.stepNumber}: ${nextStep.title}. $detail", forceVoice = true)
+                    } else {
+                        deviceHub.broadcastMessage("You are on the last step.", forceVoice = true)
+                    }
+                }
+                KitchenVoiceCommand.STEP_INGREDIENTS -> {
+                    val ids = currentStepObj?.ingredientIds.orEmpty().toSet()
+                    val matched = if (ids.isEmpty()) {
+                        displayRecipe.ingredients
+                    } else {
+                        displayRecipe.ingredients.filter { it.id in ids }
+                    }
+                    val msg = if (matched.isEmpty()) {
+                        "No specific ingredients listed for this step."
+                    } else {
+                        "Ingredients: " + matched.joinToString(", ") { "${it.name}" }
+                    }
+                    deviceHub.broadcastMessage(msg, forceVoice = true)
+                }
+                KitchenVoiceCommand.DINNER_PLAN -> {
+                    deviceHub.broadcastMessage("Check the Meal Planner for tonight's dinner schedule.", forceVoice = true)
+                }
+                KitchenVoiceCommand.START_DINNER_TIME -> {
+                    deviceHub.broadcastMessage("Check the Meal Planner ready time to see when to start dinner.", forceVoice = true)
+                }
             }
         }
     }
