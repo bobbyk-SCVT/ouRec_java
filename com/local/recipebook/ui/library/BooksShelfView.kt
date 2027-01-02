@@ -434,7 +434,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                 )
                             }
 
-                            items(recipes, key = { "sfr_${it.id}" }) { recipe ->
+                            val collapsedSearchRecipes = collapseRecipeForks(recipes, activeForkByLineage)
+                            items(collapsedSearchRecipes, key = { "sfr_${it.first.id}" }) { (recipe, forkCount) ->
                                 val itemKey = "sfr_${recipe.id}"
                                 val isBulkSelected = recipe.id in selectedRecipeIds
                                 val isPreviewSelected = !isSelectionMode && selectedRecipe?.id == recipe.id
@@ -467,6 +468,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                     isHomeOnly = !recipe.shareWithGuests,
                                     houseSigilId = localProfile.houseSigilId,
                                     userSigilId = localProfile.userSigilId,
+                                    forkCount = forkCount,
                                     focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                     textBoost = textBoost,
                                     modifier = Modifier
@@ -825,7 +827,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                         )
                                     }
 
-                                    items(looseRecipes, key = { "sr_${shelf.id}_${it.id}" }) { recipe ->
+                                    val collapsedLooseRecipes = collapseRecipeForks(looseRecipes, activeForkByLineage)
+                                    items(collapsedLooseRecipes, key = { "sr_${shelf.id}_${it.first.id}" }) { (recipe, forkCount) ->
                                         val itemKey = "sr_${shelf.id}_${recipe.id}"
                                         val isBulkSelected = recipe.id in selectedRecipeIds
                                         val isPreviewSelected = !isSelectionMode && selectedRecipe?.id == recipe.id
@@ -858,6 +861,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                     isHomeOnly = !recipe.shareWithGuests,
                                     houseSigilId = localProfile.houseSigilId,
                                     userSigilId = localProfile.userSigilId,
+                                    forkCount = forkCount,
                                             focusAlpha = cardFocusScore(rowState, itemKey, isPreviewSelected),
                                             textBoost = rowTextBoost,
                                             modifier = Modifier
@@ -1020,7 +1024,8 @@ internal fun LazyListScope.booksShelfViewItems(
                                                     contentPadding = PaddingValues(horizontal = 104.dp, vertical = 10.dp),
                                                     horizontalArrangement = Arrangement.spacedBy((-28).dp)
                                                 ) {
-                                                    items(bookRecipes, key = { "sc_${shelf.id}_${bookTitle}_${it.id}" }) { recipe ->
+                                                    val collapsedBookRecipes = collapseRecipeForks(bookRecipes, activeForkByLineage)
+                                                    items(collapsedBookRecipes, key = { "sc_${shelf.id}_${bookTitle}_${it.first.id}" }) { (recipe, forkCount) ->
                                                         val itemKey = "sc_${shelf.id}_${bookTitle}_${recipe.id}"
                                                         val isBulkSelected = recipe.id in selectedRecipeIds
                                                         val isPreviewSelected = !isSelectionMode && activeColRecipe?.id == recipe.id
@@ -1053,6 +1058,7 @@ internal fun LazyListScope.booksShelfViewItems(
                                     isHomeOnly = !recipe.shareWithGuests,
                                     houseSigilId = localProfile.houseSigilId,
                                     userSigilId = localProfile.userSigilId,
+                                    forkCount = forkCount,
                                                             focusAlpha = cardFocusScore(expandedRowState, itemKey, isPreviewSelected),
                                                             textBoost = expandedTextBoost,
                                                             modifier = Modifier

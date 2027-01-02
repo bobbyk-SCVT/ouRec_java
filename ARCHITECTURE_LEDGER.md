@@ -136,7 +136,7 @@ Every cornerstone `.kt` file begins with this structured block:
      - [x] Wired `houseSigilId` & `userSigilId` from `PrefsInstallIdentityStore` into all 3 `BrandedPosterCard(...)` calls in `BooksShelfView.kt` (quiet stacked `OriginEmblemBadge` now live on Home shelves).
      - [x] Wired slim `houseSigilId` / `userSigilId` `OriginSigilCatalog` pickers + live stacked `OriginEmblemBadge` preview into `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile`).
      - [x] Wired **Include guests** toggle chip (`includeGuestRecipes`) cleanly side-by-side with `Favorites only` in `ShelfConfigDialog.kt`.
-     - [x] Added `recipeLineageRootId(...)` and `collapseRecipeForks(...)` + `activeForkByLineage` state loading in `BooksShelfView.kt` (next: pass collapsed list + `forkCount` into `LazyRow` items and add the sibling-fork switcher in `CookingScreen.kt`).
+     - [x] Collapsed forks to **one active card** with `forkCount` in all 3 `LazyRow` loops in `BooksShelfView.kt` (`collapseRecipeForks`); next: 1-tap sibling-fork switcher inside `CookingScreen.kt`.
   3. **Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
      - Hook `LocalSessionServer` and debounced (3–5s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt` / `CookingScreen.kt`.
      - Add the quiet **Solo / Synced • [Device] / Live • N devices** status indicator and *"Jump to [Device]'s session?"* banner.
