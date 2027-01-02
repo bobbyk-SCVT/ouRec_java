@@ -178,6 +178,93 @@ fun StorageSyncSettingsCard(
                         modifier = Modifier.weight(1f)
                     )
                 }
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OriginEmblemBadge(
+                        houseSigilId = profile.houseSigilId,
+                        userSigilId = profile.userSigilId,
+                        size = 24.dp,
+                        alpha = 0.85f
+                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Household sigil",
+                            color = tokens.textSecondary,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(OriginSigilCatalog.all.size) { idx ->
+                                val sigil = OriginSigilCatalog.all[idx]
+                                val selected = profile.houseSigilId == sigil.id
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        val next = profile.copy(houseSigilId = sigil.id)
+                                        profile = next
+                                        identityStore.saveUserProfile(next)
+                                    },
+                                    label = { Text(sigil.label, fontSize = 10.5.sp) },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = sigil.icon,
+                                            contentDescription = sigil.label,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    },
+                                    modifier = Modifier.height(28.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = "Personal sigil (optional)",
+                        color = tokens.textSecondary,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
+                            FilterChip(
+                                selected = profile.userSigilId.isNullOrBlank(),
+                                onClick = {
+                                    val next = profile.copy(userSigilId = null)
+                                    profile = next
+                                    identityStore.saveUserProfile(next)
+                                },
+                                label = { Text("None", fontSize = 10.5.sp) },
+                                modifier = Modifier.height(28.dp)
+                            )
+                        }
+                        items(OriginSigilCatalog.all.size) { idx ->
+                            val sigil = OriginSigilCatalog.all[idx]
+                            val selected = profile.userSigilId == sigil.id
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    val next = profile.copy(userSigilId = sigil.id)
+                                    profile = next
+                                    identityStore.saveUserProfile(next)
+                                },
+                                label = { Text(sigil.label, fontSize = 10.5.sp) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = sigil.icon,
+                                        contentDescription = sigil.label,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                },
+                                modifier = Modifier.height(28.dp)
+                            )
+                        }
+                    }
+                }
 
                 WispyHairlineDivider()
 
