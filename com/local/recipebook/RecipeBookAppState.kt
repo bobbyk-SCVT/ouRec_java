@@ -88,6 +88,7 @@ class RecipeBookAppState(
     var geminiApiKey by mutableStateOf(store.loadGeminiApiKey())
     var themeIndex by mutableIntStateOf(store.loadThemeIndex(BuiltInThemes.all.size))
     var layers by mutableStateOf(store.loadWorkspaceLayers())
+    private var preTourLayersSnapshot: WorkspaceLayers? = null
     var weeklyMealPlan by mutableStateOf(store.loadWeeklyMealPlan())
     var mealReadyTimes by mutableStateOf(store.loadMealReadyTimes())
     var ongoingGroceryItems by mutableStateOf(store.loadOngoingGroceryItems())
@@ -172,6 +173,10 @@ class RecipeBookAppState(
 
     /** Clones current library into tempStore for side-effect-free guided tours. */
     fun enterTourSandbox(initialTarget: TourTargetId? = TourTargetId.PULLOUT_ACTION_TAB) {
+        if (preTourLayersSnapshot == null) {
+            preTourLayersSnapshot = layers
+            layers = WorkspaceLayers.allEnabled()
+        }
         if (isSandboxTourActive) return
         savedLocalSource = activeSource
         val tempStore = TempSandboxLibrarySource(
@@ -188,6 +193,10 @@ class RecipeBookAppState(
 
     /** Drops tempStore and restores the authoritative local/remote source without undo logs. */
     fun exitTourSandbox() {
+        preTourLayersSnapshot?.let { saved ->
+            layers = saved
+            preTourLayersSnapshot = null
+        }
         if (!isSandboxTourActive) return
         modalOwner = modalOwner.copy(tourStepTarget = null, activeModal = null)
         switchLibrarySource(savedLocalSource)

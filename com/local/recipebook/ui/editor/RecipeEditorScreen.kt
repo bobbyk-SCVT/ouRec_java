@@ -44,6 +44,7 @@ fun RecipeEditorScreen(
     existingRecipe: Recipe?,
     isExistingSavedRecipe: Boolean,
     nutritionEnabled: Boolean = true,
+    householdEnabled: Boolean = true,
     availableLibraryTags: List<String> = emptyList(),
     availableCollections: List<String> = emptyList(),
     availableRecipes: List<Recipe> = emptyList(),
