@@ -17,6 +17,9 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.ui.platform.LocalContext
+import com.local.recipebook.data.storage.LocalRecipeStore
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Lock
@@ -82,6 +85,8 @@ internal fun MealPlanPlanTab(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalThemeTokens.current
+    val context = LocalContext.current
+    val calendarEventIds = remember(context) { LocalRecipeStore(context).loadCalendarEventIds() }
 
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -184,14 +189,15 @@ internal fun MealPlanPlanTab(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (validEntries.isNotEmpty()) {
+                            val hasLinkedEvent = calendarEventIds[dateKey] != null
                             IconButton(
                                 onClick = { onExportDayToCalendar(date, dateKey, dayEntryIds) },
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Event,
-                                    contentDescription = "Add $dateKey to calendar",
-                                    tint = tokens.textSecondary.copy(alpha = 0.72f),
+                                    imageVector = if (hasLinkedEvent) Icons.Rounded.EventAvailable else Icons.Rounded.Event,
+                                    contentDescription = if (hasLinkedEvent) "Update $dateKey on calendar" else "Add $dateKey to calendar",
+                                    tint = if (hasLinkedEvent) tokens.accent.copy(alpha = 0.85f) else tokens.textSecondary.copy(alpha = 0.72f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

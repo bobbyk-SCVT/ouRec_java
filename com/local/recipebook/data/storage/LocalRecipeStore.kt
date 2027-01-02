@@ -388,6 +388,28 @@ class LocalRecipeStore(context: Context) {
         prefs.edit().putString("meal_ready_times", json.encodeToString(MealReadyTimesPayload(times))).apply()
     }
 
+    // --- Local-only OS Calendar eventId tracking (one-way opt-in push; NEVER synced to household folder) ---
+
+    fun loadCalendarEventIds(): Map<String, Long> {
+        val raw = prefs.getString("local_calendar_event_ids", null) ?: return emptyMap()
+        return runCatching {
+            json.decodeFromString<Map<String, Long>>(raw)
+        }.getOrDefault(emptyMap())
+    }
+
+    fun saveCalendarEventId(dateKey: String, eventId: Long) {
+        val updated = loadCalendarEventIds().toMutableMap()
+        updated[dateKey] = eventId
+        prefs.edit().putString("local_calendar_event_ids", json.encodeToString(updated)).apply()
+    }
+
+    fun removeCalendarEventId(dateKey: String) {
+        val updated = loadCalendarEventIds().toMutableMap()
+        if (updated.remove(dateKey) != null) {
+            prefs.edit().putString("local_calendar_event_ids", json.encodeToString(updated)).apply()
+        }
+    }
+
     fun loadOngoingGroceryItems(): List<OngoingGroceryItem> {
         val raw = prefs.getString("ongoing_grocery_items", null) ?: return emptyList()
         return runCatching {

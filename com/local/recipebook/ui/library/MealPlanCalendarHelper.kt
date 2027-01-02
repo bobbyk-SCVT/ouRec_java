@@ -6,9 +6,11 @@
  */
 package com.local.recipebook.ui.library
 
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
+import com.local.recipebook.data.storage.LocalRecipeStore
 import com.local.recipebook.core.branding.BrandSkin
 import com.local.recipebook.data.schema.Meal
 import com.local.recipebook.data.schema.Recipe
@@ -249,8 +251,16 @@ internal fun exportMealPlanDayToCalendar(
 
     val firstTimedMeal = validMeals.firstOrNull { it.third != null }
     val zone = ZoneId.systemDefault()
-    val intent = Intent(Intent.ACTION_INSERT).apply {
-        data = CalendarContract.Events.CONTENT_URI
+    val existingEventId = LocalRecipeStore(context).loadCalendarEventIds()[dateKey]
+    val intent = if (existingEventId != null && existingEventId > 0L) {
+        Intent(Intent.ACTION_EDIT).apply {
+            data = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, existingEventId)
+        }
+    } else {
+        Intent(Intent.ACTION_INSERT).apply {
+            data = CalendarContract.Events.CONTENT_URI
+        }
+    }.apply {
         putExtra(CalendarContract.Events.TITLE, "Meal Plan: ${titles.joinToString(", ")}")
         putExtra(CalendarContract.Events.DESCRIPTION, description)
         if (firstTimedMeal != null) {
