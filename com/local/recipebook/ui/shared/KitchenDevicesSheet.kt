@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -52,6 +53,7 @@ import com.local.recipebook.core.theme.LocalThemeTokens
 import com.local.recipebook.ui.tour.tourTarget
 import com.local.recipebook.domain.devices.ActiveKitchenTimer
 import com.local.recipebook.domain.devices.KitchenDeviceHub
+import com.local.recipebook.data.schema.SessionAlertRole
 import com.local.recipebook.domain.devices.TimerAlertStyle
 import com.local.recipebook.domain.devices.VoicePairingTarget
 import java.util.Locale
@@ -333,6 +335,84 @@ fun KitchenDevicesSheet(
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(TimerAlertStyle.entries) { style ->
                                     FilterChip(selected = state.alertStyle == style, onClick = { deviceHub.setAlertStyle(style) }, label = { Text(style.label, fontSize = 11.sp) })
+                                }
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Alert role (household)",
+                                color = tokens.textSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(SessionAlertRole.entries) { role ->
+                                    FilterChip(
+                                        selected = state.alertRole == role,
+                                        onClick = { deviceHub.setSessionAlertRole(role) },
+                                        label = {
+                                            Text(
+                                                text = if (role == SessionAlertRole.LEAD_ONLY) "Conductor" else role.label,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                            if (state.remoteTimers.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Kitchen timers (household)",
+                                        color = tokens.textSecondary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    TextButton(
+                                        onClick = { deviceHub.setFollowAllRemoteTimers(!state.followAllRemoteTimers) },
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(26.dp)
+                                    ) {
+                                        Text(
+                                            text = if (state.followAllRemoteTimers) "Mute all" else "Follow all",
+                                            color = tokens.accent,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                                state.remoteTimers.forEach { rt ->
+                                    val isFollowing = deviceHub.shouldAlertForRemoteTimer(rt.key)
+                                    val mins = rt.remainingSeconds / 60
+                                    val secs = rt.remainingSeconds % 60
+                                    val ownerPrefix = if (rt.ownerName.isNotBlank()) "{${rt.ownerName}} • " else ""
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 2.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "$ownerPrefix${rt.label.ifBlank { "Timer" }} • ${mins}:${secs.toString().padStart(2, '0')}",
+                                            color = if (isFollowing) tokens.textPrimary else tokens.textSecondary.copy(alpha = 0.65f),
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        IconButton(
+                                            onClick = { deviceHub.toggleFollowRemoteTimer(rt.key) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (isFollowing) Icons.Rounded.NotificationsActive else Icons.Rounded.NotificationsOff,
+                                                contentDescription = if (isFollowing) "Mute timer" else "Follow timer",
+                                                tint = if (isFollowing) tokens.accent else tokens.textSecondary.copy(alpha = 0.55f),
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             WispyHairlineDivider()

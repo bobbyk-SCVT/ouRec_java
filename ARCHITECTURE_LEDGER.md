@@ -31,6 +31,10 @@ Every cornerstone `.kt` file begins with this structured block:
 - All cornerstone modules across `domain/ingest/`, `domain/devices/`, `ui/cooking/`, `ui/editor/`, `ui/library/`, and `ui/tour/` remain registered and carry `ARCH CONTRACT` headers.
 - **`ui/AppNavigation.kt` (`GlobalPulloutActionTab`)** — Hoisted, always-on-top lower-right vertical pullout blade menu with click-away catch-scrim, active-timer indicator, and guided-tour anchors.
 - **`ui/shared/SigilOmniField.kt`** — Compact single-line tag/sigil omni-input primitive with left sigil dropdown, prominent inline `+` button, and floating hint cloud.
+- **`ui/shared/OriginEmblem.kt`** — 24-sigil stock catalog (`OriginSigilCatalog`) and stacked `OriginEmblemBadge` (user sigil layered subtly over household sigil).
+- **`data/schema/ActiveSessionMirror.kt`** — Additive, Rule 3D-safe household session mirror schema (`ActiveSessionMirror`, `MirroredTimerSnapshot`, `SessionSyncMode`, `SessionAlertRole`).
+- **`domain/devices/LocalSessionServer.kt`** — Lightweight LAN-only HTTP server exchanging `ActiveSessionMirror` JSON across same-Wi-Fi household devices.
+- **`core/format/IngredientTextSanitizer.kt`** — Normalization/sanitization pass for ingredient names feeding tag clouds and autocomplete.
 
 ---
 
@@ -127,7 +131,7 @@ Every cornerstone `.kt` file begins with this structured block:
   - Added **`DESIGN_GUIDE.md`** alongside `AI_BOOTSTRAP.md` and `ARCHITECTURE_LEDGER.md` in `app/src/main/java/` as the single visual & interaction reference (Wispy chrome, Cover-Flow geometry, `BrandedOverlayFrame` 4-edge dismissal, `SigilOmniField`, `GlobalPulloutActionTab`, Rule 3B.9 click-away unfocus, Rule 3B.10 stacked overlay legibility, and Rule 3B.11 stacked origin emblem & active-fork cards).
   - Added **Rule 3B.11** to Section 3B of `ARCHITECTURE_LEDGER.md`.
 - [ ] **NEXT STEP — Step 31B — Rule 3F Integration & Design-Guide Catch-Up Audit (Run Before 32D / 33):**
-  1. **Register Missing Cornerstones (Section 2):** Add `OriginEmblem.kt`, `ActiveSessionMirror.kt`, `LocalSessionServer.kt`, and `IngredientTextSanitizer.kt` to Section 2 (Cornerstone Registry) once wired, confirming each carries a complete `ARCH CONTRACT` header.
+  1. **[x] Register Missing Cornerstones (Section 2):** Registered `OriginEmblem.kt`, `ActiveSessionMirror.kt`, `LocalSessionServer.kt`, and `IngredientTextSanitizer.kt` in Section 2 (all carry `ARCH CONTRACT` headers).
   2. **Wire `OriginEmblemBadge` & Active-Fork Stacking (Rule 3B.11):**
      - Pass `houseSigilId` / `userSigilId` and render quiet `OriginEmblemBadge` marks on `BrandedPosterCard.kt` & `BooksShelfView.kt`.
      - Add slim `houseSigilId` / `userSigilId` pickers inside `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile` / `GuestLocation`).
@@ -136,8 +140,7 @@ Every cornerstone `.kt` file begins with this structured block:
   3. **Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
      - Hook `LocalSessionServer` and debounced (3–5s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt` / `CookingScreen.kt`.
      - Add the quiet **Solo / Synced • [Device] / Live • N devices** status indicator and *"Jump to [Device]'s session?"* banner.
-  4. **Wire Alert Routing & Kitchen Timers UI (Step 32C):**
-     - Add compact `SessionAlertRole` (`This device` / `Conductor` / `All`) selector and dimmed-by-default **Kitchen Timers** strip (1-tap bell to undim/follow) inside `KitchenDevicesSheet.kt`.
+  4. **[x] Wire Alert Routing & Kitchen Timers UI (Step 32C):** Wired `SessionAlertRole` (`This device` / `Conductor` / `All devices`) selector and dimmed-by-default **Kitchen timers (household)** strip (with `Follow all` / `Mute all` and per-timer bell toggle) into `KitchenDevicesSheet.kt`.
   5. **Past-Patch `DESIGN_GUIDE.md` & Rule 3B.9 / 3B.10 / 3E Sweep:**
      - Check every screen touched in Steps 26–32C against `DESIGN_GUIDE.md` (single-chrome parity, `BrandedOverlayFrame` 4-edge dismissal, Rule 3B.9 click-away unfocus, Rule 3B.10 higher inner fill alpha).
      - Update affected `TourManifest` copy/targets (`BackupSyncTour`, `SideRailTour`, `SoundBasicTour`) and bump `manifest.version` per **Section 3E** once the new UI lands.
