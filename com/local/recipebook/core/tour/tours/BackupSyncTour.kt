@@ -17,7 +17,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val backupSyncTour = TourManifest(
     id = TourRegistry.BACKUP_SYNC_TOUR_ID,
-    version = 6,
+    version = 7,
     kind = TourKind.ONBOARDING,
     title = "Backups & Household Sync",
     summary = "Protect your recipe book in Google Drive, Dropbox, or a folder on your phone—and share it with your household.",
@@ -52,14 +52,14 @@ val backupSyncTour = TourManifest(
             id = "bk_profile",
             targetId = TourTargetId.SETTINGS_STORAGE_CARD,
             title = "Optional kitchen profile",
-            body = "Add your Name and an optional Household (like Smith Home) so recipes and meals show {Author} and [Home]—no account or password needed.",
+            body = "Add your Name, an optional Household (like Smith Home), and pick your stacked Origin Emblem sigils so recipes show {Author}, [Home], and your quiet maker's mark—no account or password needed.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
             id = "bk_household",
             targetId = TourTargetId.SETTINGS_BACKUP_FOLDER_BTN,
             title = "Backup folder & Household sharing",
-            body = "Link a folder here (Drive, Dropbox, Nextcloud, Syncthing, or local). Once linked, pick Local, Manual, or Auto, use Back up now / Merge from folder, and tap Invite to share your exact Household name. Different homes stay isolated with zero cross-deletes.",
+            body = "Link a folder here (Drive, Dropbox, Nextcloud, Syncthing, or local). Once linked, pick Local, Manual, or Auto, use Back up now / Merge from folder, and tap Invite to share your exact Household name. Active cooking sessions and the in-app meal plan also mirror safely across devices in the same Home—different homes stay isolated with zero cross-deletes.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

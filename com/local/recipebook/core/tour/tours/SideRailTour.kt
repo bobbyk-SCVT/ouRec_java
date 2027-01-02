@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val sideRailTour = TourManifest(
     id = TourRegistry.SIDE_RAIL_TOUR_ID,
-    version = 2,
+    version = 3,
     kind = TourKind.ONBOARDING,
     title = "The Side Rail & Layers",
     summary = "A guided look at every tool tucked into the floating right-edge rail.",
@@ -50,7 +50,7 @@ val sideRailTour = TourManifest(
             id = "rail_sound",
             targetId = TourTargetId.RAIL_SOUND_ICON,
             title = "Kitchen Sound & Timers",
-            body = "Jump straight to your active timers, chime volume, and connected kitchen speakers when you have something on the stove.",
+            body = "Jump straight to your active timers, household kitchen timers, alert routing, chime volume, and connected speakers when you have something on the stove.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(

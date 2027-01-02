@@ -9,7 +9,7 @@ import com.local.recipebook.core.tour.TourStep
 
 val soundBasicTour = TourManifest(
     id = TourRegistry.SOUND_BASIC_TOUR_ID,
-    version = 3,
+    version = 4,
     kind = TourKind.ONBOARDING,
     title = "First-Run Voice & Sound Setup",
     summary = "Pick a natural voice from the All carousel and customize your timer alerts before starting the other guided tours.",
@@ -37,7 +37,7 @@ val soundBasicTour = TourManifest(
             id = "snd_spoken_alerts",
             targetId = TourTargetId.DEVICES_SPOKEN_ALERTS,
             title = "Spoken Kitchen Alerts",
-            body = "When enabled, ouRecipes reads timer completions and step prompts aloud so you don't have to touch your phone with messy hands.",
+            body = "When enabled, ouRecipes reads timer completions and step prompts aloud so you don't have to touch your phone with messy hands. Use Alert routing (This device, Lead device only, or All devices) and the dimmed Kitchen timers (household) strip to decide which timers ring here.",
             gesture = TourGesture.OBSERVE
         ),
         TourStep(
