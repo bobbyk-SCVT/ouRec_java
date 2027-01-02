@@ -33,6 +33,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -946,11 +949,20 @@ fun BrandSettingsSheet(
                                     }
                                 }
 
+                                // Dev Tweak Lock States (per-setting lock + overall randomizer)
+                                var lockVeil by remember { mutableStateOf(false) }
+                                var lockBorder by remember { mutableStateOf(false) }
+                                var lockCardFill by remember { mutableStateOf(false) }
+                                var lockWatermark by remember { mutableStateOf(false) }
+                                var lockRadius by remember { mutableStateOf(false) }
+
                                 // Full-Range Fine-tune Sliders
                                 OverlaySliderRow(
                                     label = "Backdrop Wash",
                                     value = draftOverlayChrome.veilAlpha,
                                     range = 0.00f..1.00f,
+                                    isLocked = lockVeil,
+                                    onToggleLock = { lockVeil = !lockVeil },
                                     onValueChange = { v ->
                                         val next = draftOverlayChrome.copy(veilAlpha = v)
                                         draftOverlayChrome = next
@@ -961,6 +973,8 @@ fun BrandSettingsSheet(
                                     label = "Border Softness",
                                     value = draftOverlayChrome.hairlineBorderAlpha,
                                     range = 0.00f..1.00f,
+                                    isLocked = lockBorder,
+                                    onToggleLock = { lockBorder = !lockBorder },
                                     onValueChange = { v ->
                                         val next = draftOverlayChrome.copy(hairlineBorderAlpha = v)
                                         draftOverlayChrome = next
@@ -971,6 +985,8 @@ fun BrandSettingsSheet(
                                     label = "Card Opacity",
                                     value = draftOverlayChrome.itemFillAlpha,
                                     range = 0.00f..1.00f,
+                                    isLocked = lockCardFill,
+                                    onToggleLock = { lockCardFill = !lockCardFill },
                                     onValueChange = { v ->
                                         val next = draftOverlayChrome.copy(itemFillAlpha = v)
                                         draftOverlayChrome = next
@@ -981,6 +997,8 @@ fun BrandSettingsSheet(
                                     label = "Watermark Opacity",
                                     value = draftOverlayChrome.watermarkAlpha,
                                     range = 0.00f..0.40f,
+                                    isLocked = lockWatermark,
+                                    onToggleLock = { lockWatermark = !lockWatermark },
                                     onValueChange = { v ->
                                         val next = draftOverlayChrome.copy(watermarkAlpha = v)
                                         draftOverlayChrome = next
@@ -992,6 +1010,8 @@ fun BrandSettingsSheet(
                                     value = draftOverlayChrome.cornerRadiusDp,
                                     range = 4f..28f,
                                     valueLabel = "${draftOverlayChrome.cornerRadiusDp.roundToInt()}dp",
+                                    isLocked = lockRadius,
+                                    onToggleLock = { lockRadius = !lockRadius },
                                     onValueChange = { v ->
                                         val next = draftOverlayChrome.copy(cornerRadiusDp = v.coerceIn(4f, 28f))
                                         draftOverlayChrome = next
@@ -999,7 +1019,36 @@ fun BrandSettingsSheet(
                                     }
                                 )
 
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            val rng = kotlin.random.Random
+                                            val next = draftOverlayChrome.copy(
+                                                veilAlpha = if (lockVeil) draftOverlayChrome.veilAlpha else rng.nextFloat().coerceIn(0.25f, 0.92f),
+                                                hairlineBorderAlpha = if (lockBorder) draftOverlayChrome.hairlineBorderAlpha else rng.nextFloat().coerceIn(0.10f, 0.70f),
+                                                itemFillAlpha = if (lockCardFill) draftOverlayChrome.itemFillAlpha else rng.nextFloat().coerceIn(0.35f, 0.95f),
+                                                watermarkAlpha = if (lockWatermark) draftOverlayChrome.watermarkAlpha else (rng.nextFloat() * 0.18f),
+                                                cornerRadiusDp = if (lockRadius) draftOverlayChrome.cornerRadiusDp else (4 + rng.nextInt(25)).toFloat()
+                                            )
+                                            draftOverlayChrome = next
+                                            commitBrand(overlayChrome = next)
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(28.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Shuffle,
+                                            contentDescription = null,
+                                            tint = previewAccent,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Randomize Unlocked", color = previewAccent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    }
                                     TextButton(
                                         onClick = {
                                             val reset = OverlayChromeConfig.forPreset(draftOverlayChrome.preset)
@@ -1307,6 +1356,8 @@ private fun OverlaySliderRow(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     valueLabel: String = "${(value * 100).roundToInt()}%",
+    isLocked: Boolean = false,
+    onToggleLock: (() -> Unit)? = null,
     onValueChange: (Float) -> Unit
 ) {
     val tokens = LocalThemeTokens.current
@@ -1316,12 +1367,31 @@ private fun OverlaySliderRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(label, color = tokens.textSecondary, fontSize = 11.sp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (onToggleLock != null) {
+                    IconButton(
+                        onClick = onToggleLock,
+                        modifier = Modifier.size(20.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                            contentDescription = if (isLocked) "Unlock $label" else "Lock $label",
+                            tint = if (isLocked) tokens.accent else tokens.textSecondary.copy(alpha = 0.55f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+                Text(label, color = if (isLocked) tokens.accent else tokens.textSecondary, fontSize = 11.sp)
+            }
             Text(valueLabel, color = tokens.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValueChange,
+            onValueChange = { if (!isLocked) onValueChange(it) },
+            enabled = !isLocked,
             valueRange = range,
             modifier = Modifier.height(28.dp)
         )

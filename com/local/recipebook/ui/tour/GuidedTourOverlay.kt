@@ -423,7 +423,7 @@ fun GuidedTourOverlay(
                             }
                         },
                     shape = RoundedCornerShape((chrome.cornerRadiusDp + 8).dp),
-                    color = tokens.surface.copy(alpha = (chrome.itemFillAlpha + 0.12f).coerceIn(0.30f, 0.72f)),
+                    color = tokens.surface.copy(alpha = (chrome.itemFillAlpha + 0.36f).coerceIn(0.80f, 0.96f)),
                     shadowElevation = 0.dp,
                     border = if (borderAlpha > 0f) {
                         BorderStroke(

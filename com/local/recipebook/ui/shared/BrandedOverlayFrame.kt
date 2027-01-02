@@ -223,11 +223,11 @@ fun WispyItemSurface(
 ) {
     val tokens = LocalThemeTokens.current
     val chrome = LocalOverlayChrome.current
-    val fillAlpha = if (elevated) (chrome.itemFillAlpha + 0.12f).coerceIn(0f, 1f) else chrome.itemFillAlpha.coerceIn(0f, 1f)
+    val fillAlpha = if (elevated) (chrome.itemFillAlpha + 0.28f).coerceIn(0.62f, 0.96f) else (chrome.itemFillAlpha + 0.20f).coerceIn(0.55f, 0.92f)
     val hairlineAlpha = if (accentHighlight) {
-        (chrome.hairlineBorderAlpha * 1.4f).coerceIn(0f, 1f)
+        (chrome.hairlineBorderAlpha * 1.6f).coerceIn(0.22f, 1f)
     } else {
-        (chrome.hairlineBorderAlpha * 0.68f).coerceIn(0f, 1f)
+        (chrome.hairlineBorderAlpha * 0.95f).coerceIn(0.12f, 0.85f)
     }
     val hairlineColor = tokens.accent.copy(alpha = hairlineAlpha)
 
