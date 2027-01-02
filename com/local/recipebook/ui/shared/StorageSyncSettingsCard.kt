@@ -538,6 +538,9 @@ fun StorageSyncSettingsCard(
                 WispyHairlineDivider()
 
                 // --- Guest Locations (Read-Only Shelves with Independent Resync) ---
+                var showGuestShelvesOnHome by remember {
+                    mutableStateOf(SafFolderSyncProvider.loadShowGuestShelvesOnHome(context))
+                }
                 var guestLocations by remember { mutableStateOf(SafFolderSyncProvider.loadGuestLocations(context)) }
                 val guestFolderLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.OpenDocumentTree()
@@ -551,24 +554,49 @@ fun StorageSyncSettingsCard(
                         val newLoc = com.local.recipebook.data.storage.GuestLocation(
                             id = "guest_${System.currentTimeMillis()}",
                             label = label,
-                            treeUri = uri.toString()
+                            treeUri = uri.toString(),
+                            isVisibleOnHome = true
                         )
                         guestLocations = SafFolderSyncProvider.upsertGuestLocation(context, newLoc)
+                        // Auto-create linked read-only Guest Shelf at top of Home (index 0)
+                        localStore.upsertSmartShelf(
+                            com.local.recipebook.data.storage.SmartShelf(
+                                id = "shelf_${newLoc.id}",
+                                title = "[$label]",
+                                guestLocationId = newLoc.id,
+                                isReadOnlyGuest = true
+                            )
+                        )
                         statusMessage = "Added Guest shelf: [$label]"
                     }
                 }
 
-                Text(
-                    text = "Guest locations (read-only shelves)",
-                    color = tokens.textPrimary,
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = "Add a friend's folder as a read-only shelf with separate Resync.",
-                    color = tokens.textSecondary,
-                    fontSize = 11.sp
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Guest locations (read-only shelves)",
+                            color = tokens.textPrimary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Show guest shelves on Home",
+                            color = tokens.textSecondary,
+                            fontSize = 11.sp
+                        )
+                    }
+                    Switch(
+                        checked = showGuestShelvesOnHome,
+                        onCheckedChange = { checked ->
+                            showGuestShelvesOnHome = checked
+                            SafFolderSyncProvider.saveShowGuestShelvesOnHome(context, checked)
+                        }
+                    )
+                }
                 OutlinedButton(
                     onClick = { guestFolderLauncher.launch(null) },
                     shape = RoundedCornerShape(10.dp),
@@ -598,24 +626,49 @@ fun StorageSyncSettingsCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "[${loc.label}]",
-                                    color = tokens.textPrimary,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OriginEmblemBadge(
+                                    houseSigilId = loc.houseSigilId,
+                                    size = 18.dp,
+                                    alpha = if (loc.isVisibleOnHome) 0.7f else 0.35f
                                 )
-                                val sub = if (loc.lastSyncEpochMs > 0L) {
-                                    val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(loc.lastSyncEpochMs))
-                                    "${loc.recipeCount} recipes • Synced $fmt"
-                                } else {
-                                    "Not synced yet"
+                                Column {
+                                    Text(
+                                        text = "[${loc.label}]",
+                                        color = if (loc.isVisibleOnHome) tokens.textPrimary else tokens.textSecondary,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val sub = if (loc.lastSyncEpochMs > 0L) {
+                                        val fmt = SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()).format(Date(loc.lastSyncEpochMs))
+                                        "${loc.recipeCount} recipes • Synced $fmt"
+                                    } else {
+                                        "Not synced yet"
+                                    }
+                                    Text(sub, color = tokens.textSecondary, fontSize = 10.5.sp)
                                 }
-                                Text(sub, color = tokens.textSecondary, fontSize = 10.5.sp)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        val updated = loc.copy(isVisibleOnHome = !loc.isVisibleOnHome)
+                                        guestLocations = SafFolderSyncProvider.upsertGuestLocation(context, updated)
+                                    },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (loc.isVisibleOnHome) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                        contentDescription = if (loc.isVisibleOnHome) "Hide shelf on Home" else "Show shelf on Home",
+                                        tint = if (loc.isVisibleOnHome) tokens.accent else tokens.textSecondary,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                                 TextButton(
                                     enabled = !isBusy,
                                     onClick = {
@@ -648,6 +701,7 @@ fun StorageSyncSettingsCard(
                                 IconButton(
                                     onClick = {
                                         guestLocations = SafFolderSyncProvider.removeGuestLocation(context, loc.id)
+                                        localStore.deleteSmartShelf("shelf_${loc.id}")
                                         statusMessage = "Removed Guest shelf [${loc.label}]."
                                     },
                                     modifier = Modifier.size(28.dp)
