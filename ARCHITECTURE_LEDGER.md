@@ -135,7 +135,7 @@ Every cornerstone `.kt` file begins with this structured block:
   2. **Wire `OriginEmblemBadge` & Active-Fork Stacking (Rule 3B.11):**
      - [x] Added `houseSigilId`, `userSigilId`, and `forkCount` params + quiet `OriginEmblemBadge` rendering to `BrandedPosterCard.kt`.
      - Add slim `houseSigilId` / `userSigilId` pickers inside `StorageSyncSettingsCard.kt` (persisted on `LocalUserProfile` / `GuestLocation`).
-     - [x] Wired **Include guests** toggle chip (`includeGuestRecipes`) into `ShelfConfigDialog.kt` (still pending in `FilterBottomSheet.kt`).
+     - [x] Wired **Include guests** toggle chip (`includeGuestRecipes`) cleanly side-by-side with `Favorites only` in `ShelfConfigDialog.kt`.
      - Collapse forks sharing a lineage root (`forkedFromBaseId ?: baseId ?: id`) to **one active card** in `BooksShelfView.kt` using `loadActiveForkByLineage()` / `setActiveForkForLineage(...)`, with back-burnered siblings 1 tap away inside `CookingScreen.kt`.
   3. **Wire Session Mirroring & Peer Awareness (Steps 32A–32B):**
      - Hook `LocalSessionServer` and debounced (3–5s) `SafFolderSyncProvider.pushSessionMirror` / `pullHouseholdSessionMirrors` into `AppNavigation.kt` / `CookingScreen.kt`.

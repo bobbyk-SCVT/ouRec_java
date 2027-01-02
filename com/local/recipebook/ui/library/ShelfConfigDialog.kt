@@ -356,23 +356,25 @@ fun ShelfConfigDialog(
                 }
             }
 
-            if (ratingsEnabled) {
-                FilterChip(
-                    selected = favoritesOnly,
-                    onClick = { favoritesOnly = !favoritesOnly },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (ratingsEnabled) {
+                    FilterChip(
+                        selected = favoritesOnly,
+                        onClick = { favoritesOnly = !favoritesOnly },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = if (favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        label = { Text("Favorites only", fontSize = 12.sp) }
+                    )
+                }
                 FilterChip(
                     selected = includeGuestRecipes,
                     onClick = { includeGuestRecipes = !includeGuestRecipes },
                     label = { Text("Include guests", fontSize = 11.5.sp) }
-                )
-                    },
-                    label = { Text("Favorites only", fontSize = 12.sp) }
                 )
             }
 
