@@ -88,6 +88,7 @@ private fun GlobalPulloutActionTab(
     showDevices: Boolean,
     hasActiveTimers: Boolean,
     hasUnseenTours: Boolean = false,
+    showFirstRunNudge: Boolean = false,
     showUtilityDrawer: Boolean,
     showMealPlanner: Boolean,
     showCart: Boolean,
@@ -168,15 +169,21 @@ private fun GlobalPulloutActionTab(
                         Icon(Icons.Rounded.ShoppingCart, "Running List", tint = iconTint, modifier = Modifier.size(23.dp))
                     }
                 }
-                IconButton(onClick = { onExpandedChange(false); onAddRecipe() }, modifier = Modifier.size(48.dp).tourTarget(TourTargetId.RAIL_IMPORT_ICON)) {
-                    Icon(Icons.Rounded.Add, "Add or Import Recipe", tint = iconTint, modifier = Modifier.size(24.dp))
-                }
-                WispyHairlineDivider(modifier = Modifier.padding(horizontal = 8.dp), verticalPadding = 1.dp)
             }
+            // Keep Add/Import (+) always accessible above the chevron even when collapsed
+            IconButton(
+                onClick = { onExpandedChange(false); onAddRecipe() },
+                modifier = Modifier
+                    .size(44.dp)
+                    .tourTarget(TourTargetId.RAIL_IMPORT_ICON)
+            ) {
+                Icon(Icons.Rounded.Add, "Add or Import Recipe", tint = iconTint, modifier = Modifier.size(23.dp))
+            }
+            WispyHairlineDivider(modifier = Modifier.padding(horizontal = 8.dp), verticalPadding = 1.dp)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(44.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
@@ -186,15 +193,15 @@ private fun GlobalPulloutActionTab(
                 Box {
                     Icon(
                         imageVector = if (expanded) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronLeft,
-                        contentDescription = if (expanded) "Collapse actions" else "Open quick actions",
+                        contentDescription = if (expanded) "Collapse actions" else "Open quick tools",
                         tint = if (hasActiveTimers && !expanded) tokens.timerActive else iconTint,
                         modifier = Modifier.size(22.dp)
                     )
-                    if (hasUnseenTours && !expanded) {
+                    if ((hasUnseenTours || showFirstRunNudge) && !expanded) {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(6.dp)
+                                .size(if (showFirstRunNudge) 7.dp else 6.dp)
                                 .background(tokens.accent, CircleShape)
                         )
                     }
@@ -218,6 +225,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
     val sessionSyncMode by sessionServer.syncMode.collectAsState()
     val lanPeerMirrors by sessionServer.peerMirrors.collectAsState()
     var safPeerMirrors by remember { mutableStateOf<List<ActiveSessionMirror>>(emptyList()) }
+    var localClaimedSteps by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val allPeerMirrors = remember(lanPeerMirrors, safPeerMirrors) {
         (lanPeerMirrors.values + safPeerMirrors)
             .groupBy { it.deviceInstallId }
@@ -240,6 +248,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
         activeMealNow?.id,
         activeSessionNow?.currentStepIndex,
         activeSessionNow?.completedStepIds,
+        localClaimedSteps,
         deviceState.timers
     ) {
         val profile = identityStore.loadUserProfile()
@@ -253,6 +262,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
             isMeal = activeMealNow != null,
             currentStepNumber = (activeSessionNow?.currentStepIndex ?: 0) + 1,
             completedStepIds = activeSessionNow?.completedStepIds.orEmpty(),
+            claimedSteps = if (activeMealNow != null) localClaimedSteps else emptyMap(),
             activeTimers = deviceState.timers.values.map { t ->
                 MirroredTimerSnapshot(
                     key = t.key,
@@ -289,6 +299,7 @@ fun AppNavigation(appState: RecipeBookAppState) {
     }
     var showGlobalUtilityDrawer by remember { mutableStateOf(false) }
     var railExpanded by rememberSaveable { mutableStateOf(false) }
+    var hasExpandedRailOnce by remember(localStore) { mutableStateOf(localStore.hasExpandedPulloutRail()) }
     var devicesInitialTab by remember { mutableIntStateOf(0) }
     var devicesExpandDiagnostics by remember { mutableStateOf(false) }
     var densityOverrides by remember(localStore) { mutableStateOf(localStore.loadDensityOverrides()) }
@@ -479,6 +490,15 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 initialReadyTimeIso = appState.activeMealReadyTime,
                                 initialStepIndex = existingSession?.currentStepIndex ?: 0,
                                 initialCompletedStepIds = existingSession?.completedStepIds ?: emptySet(),
+                                initialClaimedSteps = buildMap {
+                                    allPeerMirrors
+                                        .filter { it.isMeal && it.activeRecipeId == selectedMeal.id }
+                                        .forEach { putAll(it.claimedSteps) }
+                                    putAll(localClaimedSteps)
+                                },
+                                onClaimedStepsChange = { updatedClaims ->
+                                    localClaimedSteps = updatedClaims
+                                },
                                 onUpdateSession = { stepIdx, total, runningTimers, completedIds ->
                                     appState.markCookingActive(selectedMeal.id, selectedMeal.name, true, stepIdx, total, runningTimers, completedIds)
                                 },
@@ -837,10 +857,17 @@ fun AppNavigation(appState: RecipeBookAppState) {
             }
             GlobalPulloutActionTab(
                 expanded = railExpanded,
-                onExpandedChange = { railExpanded = it },
+                onExpandedChange = { next ->
+                    railExpanded = next
+                    if (next && !hasExpandedRailOnce) {
+                        hasExpandedRailOnce = true
+                        localStore.markPulloutRailExpanded()
+                    }
+                },
                 showDevices = appState.layers.connectedKitchenEnabled,
                 hasActiveTimers = deviceState.timers.isNotEmpty(),
                 hasUnseenTours = hasUnseenTours,
+                showFirstRunNudge = !hasExpandedRailOnce,
                 showUtilityDrawer = appState.layers.utilityDrawerEnabled,
                 showMealPlanner = appState.layers.mealPlannerEnabled,
                 showCart = appState.layers.mealPlannerEnabled,

@@ -47,6 +47,7 @@ data class ActiveSessionMirror(
     val isMeal: Boolean = false,
     val currentStepNumber: Int = 1,
     val completedStepIds: Set<String> = emptySet(),
+    val claimedSteps: Map<String, String> = emptyMap(),
     val checkedBomIds: Set<String> = emptySet(),
     val targetServings: Int? = null,
     val unitSystem: String = "ORIGINAL",

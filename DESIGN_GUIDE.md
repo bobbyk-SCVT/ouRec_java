@@ -21,7 +21,7 @@ This guide defines the visual feel, layout geometry, and interaction rules for `
 ---
 
 ## 3. Navigation & Global Tools (Rule 3B.8)
-- **One global rail:** `GlobalPulloutActionTab` lives at the `AppNavigation` root `Box` so overlays never trap or cover it. Never add a competing floating FAB or secondary edge tab.
+- **One global rail:** `GlobalPulloutActionTab` lives at the `AppNavigation` root `Box` so overlays never trap or cover it. When collapsed, it keeps a calm `+` (Add/Import) button right above the chevron handle with a one-time first-run accent dot until opened. Never add a competing floating FAB or secondary edge tab.
 - **Two-tier hierarchy:** Secondary tools on top, `WispyHairlineDivider`, high-frequency primary actions on the bottom.
 - **Active timers indicator:** Tint the collapsed handle and Timers icon with `tokens.timerActive` whenever a timer is running.
 - **Auto-collapse:** Tapping any rail action collapses the rail immediately before executing the callback.

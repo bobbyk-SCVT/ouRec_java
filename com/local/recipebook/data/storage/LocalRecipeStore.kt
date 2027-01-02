@@ -251,6 +251,15 @@ class LocalRecipeStore(context: Context) {
         prefs.edit().remove("completed_tour_versions").apply()
     }
 
+    fun hasExpandedPulloutRail(): Boolean =
+        prefs.getBoolean("has_expanded_pullout_rail", false)
+
+    fun markPulloutRailExpanded() {
+        if (!hasExpandedPulloutRail()) {
+            prefs.edit().putBoolean("has_expanded_pullout_rail", true).apply()
+        }
+    }
+
     fun loadThemeIndex(maxThemes: Int): Int {
         val saved = prefs.getInt("theme_index", 0)
         return saved.coerceIn(0, (maxThemes - 1).coerceAtLeast(0))

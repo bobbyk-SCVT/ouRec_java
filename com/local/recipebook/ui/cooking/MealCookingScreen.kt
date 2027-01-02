@@ -98,6 +98,8 @@ fun MealCookingScreen(
     initialReadyTimeIso: String? = null,
     initialStepIndex: Int = 0,
     initialCompletedStepIds: Set<String> = emptySet(),
+    initialClaimedSteps: Map<String, String> = emptyMap(),
+    onClaimedStepsChange: (Map<String, String>) -> Unit = {},
     onUpdateSession: (
         currentStepIndex: Int,
         totalSteps: Int,
@@ -167,6 +169,13 @@ fun MealCookingScreen(
         mutableIntStateOf(meal.cookCount.coerceIn(1, 4))
     }
     var myLaneOnly by remember(meal.id) { mutableStateOf(false) }
+    var claimedSteps by remember(meal.id) { mutableStateOf(initialClaimedSteps) }
+    val myCookName = remember(localProfile.displayName) { localProfile.displayName.trim().ifBlank { "Me" } }
+    LaunchedEffect(initialClaimedSteps) {
+        if (initialClaimedSteps.isNotEmpty() && initialClaimedSteps != claimedSteps) {
+            claimedSteps = claimedSteps + initialClaimedSteps
+        }
+    }
 
     val bottlenecks = remember(meal.slots, recipesById) {
         MealTimelineBuilder.detectBottlenecks(meal.slots, recipesById)
@@ -749,12 +758,16 @@ fun MealCookingScreen(
                 if (selectedDishKey != null && swatchKey != selectedDishKey) {
                     return@itemsIndexed
                 }
-                // Filter to lead cook lane when My Lane is active
-                if (activeCookCount > 1 && myLaneOnly && step.assignedCook != 1) {
+                // Filter to lead cook lane + any steps claimed by this cook when My Lane is active
+                if (activeCookCount > 1 && myLaneOnly &&
+                    step.assignedCook != 1 &&
+                    !claimedSteps[step.id].equals(myCookName, ignoreCase = true)
+                ) {
                     return@itemsIndexed
                 }
 
                 val isCompleted = step.id in completedStepIds
+                val claimedByName = claimedSteps[step.id]
                 val toggleComplete = {
                     val nextCompleted = if (isCompleted) {
                         completedStepIds - step.id
@@ -821,7 +834,7 @@ fun MealCookingScreen(
                                     authorName = if (step.assignedCook == 1) localProfile.displayName else "",
                                     preferredRole = if (step.assignedCook == 1) localProfile.preferredRole else ""
                                 )
-                                " • $badge"
+                                if (isCompleted && !claimedByName.isNullOrBlank()) " • Ready — {$claimedByName}" else " • $badge"
                             } else "" 
                             Text(
                                 text = "$timeLabel • ${linkedRecipe?.title ?: step.courseRef?.label ?: "Course"}$cookLabel$roundLabel",
@@ -836,6 +849,37 @@ fun MealCookingScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                if (activeCookCount > 1) {
+                                    val claimedBy = claimedSteps[step.id]
+                                    val myName = localProfile.displayName.trim().ifBlank { "Me" }
+                                    val isClaimedByMe = claimedBy.equals(myName, ignoreCase = true)
+                                    Surface(
+                                        color = if (claimedBy != null) swatchColor.copy(alpha = 0.16f) else tokens.surfaceElevated,
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(0.75.dp, if (claimedBy != null) swatchColor else tokens.border),
+                                        modifier = Modifier.clickable {
+                                            val updated = if (isClaimedByMe) {
+                                                claimedSteps - step.id
+                                            } else {
+                                                claimedSteps + (step.id to myName)
+                                            }
+                                            claimedSteps = updated
+                                            onClaimedStepsChange(updated)
+                                        }
+                                    ) {
+                                        Text(
+                                            text = when {
+                                                isClaimedByMe -> "Claimed • {$myName}"
+                                                claimedBy != null -> "On {$claimedBy}"
+                                                else -> "I've got this"
+                                            },
+                                            color = if (claimedBy != null) swatchColor else tokens.textSecondary,
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
                                 if (timelineSteps.size > 1) {
                                     Surface(
                                         color = if (expandAllSteps) swatchColor.copy(alpha = 0.16f) else tokens.surfaceElevated,

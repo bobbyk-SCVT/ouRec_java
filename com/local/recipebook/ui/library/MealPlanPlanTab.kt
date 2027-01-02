@@ -664,6 +664,21 @@ internal fun MealPlanPlanTab(
                                                     }
                                                 }
 
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    listOf(1 to "1 cook", 2 to "2 cooks", 3 to "All hands").forEach { (c, label) ->
+                                                        FilterChip(
+                                                            selected = meal.cookCount == c || (c == 3 && meal.cookCount >= 3),
+                                                            onClick = { onUpdateMeal(meal.copy(cookCount = c)) },
+                                                            label = { Text(label, fontSize = 10.sp) },
+                                                            modifier = Modifier.height(26.dp)
+                                                        )
+                                                    }
+                                                }
+
                                                 TextButton(
                                                     onClick = { onAddSideToMeal(meal) },
                                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
