@@ -13,3 +13,4 @@ This file is the entry directive for any AI or code interpreter working in the `
 
 ## Quick Trigger
 If the user says *"pick up where we left off"* or *"let's work on X following the directives"*, start immediately at Step 1 above.
+- **Workspace Layers (Rule 3B.12):** Every new optional feature must declare which `WorkspaceLayers` flag owns it (or justify being Always-On Core) so solo cooks can hide complexity cleanly.

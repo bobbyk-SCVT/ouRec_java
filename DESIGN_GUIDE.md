@@ -48,3 +48,9 @@ This guide defines the visual feel, layout geometry, and interaction rules for `
 ## 6. Guided Tours Parity (Section 3E)
 - Any UI change touching a spotlighted screen, button label, or rail icon must update its `TourManifest` and bump `manifest.version` in the same patch.
 - All tours run against `TempSandboxLibrarySource` (`SANDBOX_NO_EGRESS`).
+
+---
+
+## 7. Workspace Layers (Rule 3B.12)
+- Optional subsystems (`Nutrition`, `Meal Planner`, `Utility Drawer`, `Timers & Connected Kitchen`, `Ratings`, `Household Sync & Guest Shelves`, `Multi-Cook & Brigade Roles`) must disappear cleanly when toggled off in **Layers** without deleting user data.
+- Always-On Core (never hidden): Recipes, Search, Shelves, Editor, Basic Cooking Mode, `+` Add/Import, and Settings.

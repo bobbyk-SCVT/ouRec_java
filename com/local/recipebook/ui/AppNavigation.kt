@@ -828,6 +828,8 @@ fun AppNavigation(appState: RecipeBookAppState) {
                                 LayerSwitchRow("Connected Kitchen & Timers", appState.layers.connectedKitchenEnabled) { appState.updateLayers(appState.layers.copy(connectedKitchenEnabled = it)) }
                                 LayerSwitchRow("Weekly Meal Planner & Grocery", appState.layers.mealPlannerEnabled) { appState.updateLayers(appState.layers.copy(mealPlannerEnabled = it)) }
                                 LayerSwitchRow("Favorites & 1–5 Star Ratings", appState.layers.ratingsEnabled) { appState.updateLayers(appState.layers.copy(ratingsEnabled = it)) }
+                                LayerSwitchRow("Household Sync & Guest Shelves", appState.layers.householdEnabled) { appState.updateLayers(appState.layers.copy(householdEnabled = it)) }
+                                LayerSwitchRow("Multi-Cook & Brigade Roles", appState.layers.multiCookEnabled) { appState.updateLayers(appState.layers.copy(multiCookEnabled = it)) }
                                 WispyHairlineDivider()
                                 LayerSwitchRow("Include Notes on Export", appState.egressPolicy.includeNotes) {
                                     appState.egressPolicy = appState.egressPolicy.copy(includeNotes = it)
